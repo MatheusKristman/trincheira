@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "shared"
+    "shared",
+    "client"
   ],
   "engines": {
     "node": ">=26 <27"
@@ -14,7 +15,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "lint": "npm run lint:eslint && npm run typecheck && npm run format:check",
-    "lint:eslint": "eslint . --max-warnings=0"
+    "lint:eslint": "eslint . --max-warnings=0",
+    "dev": "npm run dev -w @trincheira/client"
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",

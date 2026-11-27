@@ -88,7 +88,7 @@ funciona, mas o `npm install` mostra o aviso de versão (que é justamente o que
     - `npm run lint` passa.
   - Requisitos: R4.1, R4.2, R4.3, R4.4, R4.5
 
-- [ ] **T6. Cliente Vite + Phaser**
+- [x] **T6. Cliente Vite + Phaser**
   - O que fazer:
     - Adicionar `client` aos workspaces.
     - `client/package.json` (`@trincheira/client`, depende de `@trincheira/shared`, scripts `dev` e
