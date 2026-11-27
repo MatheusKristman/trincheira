@@ -1,7 +1,7 @@
 # Requisitos: Fundação do projeto
 
 **Spec:** 000-fundacao
-**Status:** Em revisão
+**Status:** Aprovado
 
 ## Contexto
 
@@ -25,7 +25,7 @@ infraestrutura. O `server/` só entra na spec 005, e o uso do banco só na spec 
 2. QUANDO o desenvolvedor executar `npm run dev`, O SISTEMA DEVE subir o cliente em um servidor local com recarga automática ao salvar arquivos.
 3. QUANDO o desenvolvedor executar `npm test`, O SISTEMA DEVE rodar os testes de todos os pacotes e terminar com código de saída diferente de zero se algum teste falhar.
 4. QUANDO o desenvolvedor executar `npm run lint`, O SISTEMA DEVE rodar a análise estática, a checagem de tipos e a checagem de formatação em todos os pacotes.
-5. SE a análise estática, a checagem de tipos ou a checagem de formatação encontrar problema, ENTÃO O SISTEMA DEVE terminar `npm run lint` com código de saída diferente de zero e indicar arquivo e linha.
+5. SE a análise estática, a checagem de tipos ou a checagem de formatação encontrar problema, ENTÃO O SISTEMA DEVE terminar `npm run lint` com código de saída diferente de zero e indicar o arquivo (e a linha, para análise estática e tipos).
 6. QUANDO o desenvolvedor executar `npm run format`, O SISTEMA DEVE reformatar os arquivos do projeto com Prettier.
 7. O SISTEMA DEVE permitir rodar `npm run dev` e `npm test` sem o banco de dados ligado.
 
@@ -99,9 +99,10 @@ infraestrutura. O `server/` só entra na spec 005, e o uso do banco só na spec 
 1. QUANDO o desenvolvedor executar o comando documentado para subir o banco, O SISTEMA DEVE iniciar um PostgreSQL em contêiner Docker acessível pela máquina local.
 2. QUANDO o desenvolvedor executar o comando documentado para parar o banco, O SISTEMA DEVE parar o contêiner mantendo os dados.
 3. ENQUANTO o contêiner for recriado, O SISTEMA DEVE preservar os dados em volume persistente, até que o desenvolvedor os apague explicitamente.
-4. O SISTEMA DEVE ler usuário, senha, nome do banco e porta de variáveis de ambiente, com um arquivo de exemplo versionado e valores padrão para desenvolvimento.
+4. O SISTEMA DEVE ler usuário, senha, nome do banco e porta de variáveis de ambiente, com um arquivo de exemplo versionado e valores padrão para desenvolvimento (porta padrão 5432).
 5. O SISTEMA NÃO DEVE versionar o arquivo de variáveis de ambiente real (`.env`).
 6. SE a porta configurada já estiver em uso, ENTÃO O SISTEMA DEVE falhar ao subir o banco com mensagem indicando a porta.
+7. O SISTEMA DEVE usar uma versão major fixa do PostgreSQL: a estável mais recente no momento do design.
 
 ### R10. Documentação de uso
 **Como** desenvolvedor, **quero** um README com os comandos do projeto, **para** não depender de memória ou de conversa.
@@ -116,6 +117,7 @@ infraestrutura. O `server/` só entra na spec 005, e o uso do banco só na spec 
 - Toda lógica em `shared/` tem teste (regra do `CLAUDE.md`); nesta spec, o RNG.
 - `npm test` e `npm run lint` devem rodar em menos de 30 s em máquina de desenvolvimento comum nesta fase.
 - O projeto deve funcionar em Linux (incluindo WSL2) e macOS.
+- Navegadores-alvo: desktop moderno (versões recentes de Chrome, Firefox, Edge e Safari). Mobile fica fora de escopo.
 - Nenhum segredo real é versionado; credenciais do banco local são apenas para desenvolvimento.
 
 ## Fora de escopo / ideias futuras
@@ -126,9 +128,8 @@ infraestrutura. O `server/` só entra na spec 005, e o uso do banco só na spec 
 - Banco de dados na CI.
 - Cobertura de testes mínima obrigatória na CI (pode entrar depois).
 - Contêiner para o cliente ou para o ambiente de desenvolvimento inteiro (devcontainer).
+- Suporte a navegadores mobile e a controles por toque.
 
 ## Perguntas em aberto
 
-- Navegadores-alvo: assumir só desktop moderno (Chrome, Firefox, Edge e Safari recentes) ou incluir mobile? Não bloqueia esta spec, mas afeta as specs 002 e 003 (input).
-- Versão do PostgreSQL a fixar no contêiner (sugestão: a versão estável mais recente) e porta padrão (sugestão: 5432).
-- O repositório ainda não é git e não tem remoto no GitHub. A CI (R8) só roda depois que isso for feito; os hooks (R7) só são instalados depois do `git init`.
+- Nenhuma. Resolvidas na revisão: desktop moderno como alvo; PostgreSQL na versão estável mais recente, porta padrão 5432; repositório git e remoto já configurados.
