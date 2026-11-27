@@ -56,7 +56,7 @@ funciona, mas o `npm install` mostra o aviso de versão (que é justamente o que
     - `npm run typecheck` passa.
   - Requisitos: R5.1, R5.2, R5.3, R5.4, R5.5, R5.6, R5.7
 
-- [ ] **T4. ESLint base e script `lint` completo**
+- [x] **T4. ESLint base e script `lint` completo**
   - O que fazer:
     - `eslint.config.js` com os blocos 1 a 4 do design: ignorados; base com `@eslint/js`,
       `typescript-eslint` e `eslint-config-prettier`; globals de `client/**`; globals de Node para a
