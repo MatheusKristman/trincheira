@@ -8,7 +8,7 @@
 ## Visão geral
 
 Monorepo com npm workspaces (`shared`, `client`) e ferramentas centralizadas na raiz: um único
-ESLint (flat config), Prettier, Vitest com *projects* e Husky + lint-staged. `shared/` é TypeScript
+ESLint (flat config), Prettier, Vitest com *projects* e um hook de pré-commit próprio com lint-staged. `shared/` é TypeScript
 puro, consumido direto do código-fonte, sem build. Ele é escrito só com sintaxe "apagável" e imports
 com extensão `.ts`, para rodar sem transformação no Vite, no Vitest e, na spec 005, no Node 26
 (ver ADR-002). O determinismo de `shared/` é garantido em duas camadas:
@@ -34,10 +34,11 @@ fixada (`.nvmrc` + `engines`), a CI no GitHub Actions e um PostgreSQL 19 local v
 ├── vitest.config.ts        # projects: shared, tooling
 ├── compose.yaml            # serviço db (PostgreSQL 19)
 ├── .env.example            # variáveis do banco com valores de desenvolvimento
-├── .husky/pre-commit       # roda lint-staged
 ├── .github/workflows/ci.yml
 ├── tooling/
-│   └── eslint-rules.test.ts  # garante que as regras de determinismo reprovam o que devem
+│   ├── eslint-rules.test.ts  # garante que as regras de determinismo reprovam o que devem
+│   ├── install-hooks.ts      # grava .git/hooks/pre-commit no npm install (script prepare)
+│   └── install-hooks.test.ts
 ├── shared/
 │   ├── package.json        # name: @trincheira/shared, exports → ./src/index.ts
 │   ├── tsconfig.json       # só src/ (sem testes): lib ES2022, types: []
@@ -215,7 +216,7 @@ A revisão de código continua sendo a última barreira.
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v",
     "db:logs": "docker compose logs -f db",
-    "prepare": "husky"
+    "prepare": "node tooling/install-hooks.ts"
   }
 }
 ```
@@ -235,18 +236,31 @@ Dois *projects*, rodados de uma vez por `vitest run`:
 O `client` entra na lista quando tiver testes. Por isso não usamos `passWithNoTests`: um projeto
 listado sem testes deve falhar. O `vitest run` sai com código diferente de zero se algo falhar (R1.3).
 
-### Pré-commit (Husky + lint-staged)
+### Pré-commit (script próprio + lint-staged)
 
-- `.husky/pre-commit`: `npx lint-staged`.
+> Revisado na T7 (2026-11-27). O design original usava Husky, mas o Husky define um
+> `core.hooksPath` local, e isso anula hooks globais do desenvolvedor (por exemplo, um
+> `core.hooksPath` global com um dispatcher que repassa para `.git/hooks`). O script próprio
+> grava direto em `.git/hooks`, que é o lugar padrão do git, e não mexe em `core.hooksPath`.
+
+- `tooling/install-hooks.ts`, rodado pelo script `prepare` (`node tooling/install-hooks.ts`, com o
+  *type stripping* nativo do Node), instala os hooks no `npm install` (R7.3):
+  - descobre o diretório do repositório com `git rev-parse --git-common-dir` (funciona também em
+    *worktrees*) e grava `<git-common-dir>/hooks/pre-commit`, executável, rodando
+    `npx --no-install lint-staged`;
+  - o arquivo leva uma linha marcadora (`# trincheira:managed-hook`). Reinstalar sobrescreve só um
+    hook que tenha o marcador. Um `pre-commit` de outra origem é preservado, e o script avisa;
+  - fora de um repositório git, ou sem o git instalado, avisa e sai com código 0 (R7.4);
+  - se houver `core.hooksPath` configurado (local ou global), avisa que o hook em `.git/hooks` só
+    roda se esse diretório repassar para ele.
+- A lógica fica numa função exportada (`installHooks`), testada em `tooling/install-hooks.test.ts`
+  com repositórios git temporários.
 - `lint-staged` (no `package.json` raiz) roda só nos arquivos *staged*:
   - `*.{ts,js}` → `eslint --max-warnings=0` e `prettier --check`;
   - `*.{json,yaml,yml,html,css}` → `prettier --check`.
 - O hook só **checa** e não reescreve arquivos. Se reprovar, o commit é bloqueado e o problema
   aparece na saída (R7.1, R7.2). Para corrigir: `npm run format`.
 - A checagem de tipos fica de fora do hook porque é do projeto inteiro e lenta; a CI cobre.
-- O script `prepare` (`husky`) instala os hooks no `npm install` (R7.3). Fora de um repositório git,
-  o Husky avisa que não encontrou o `.git` e sai sem erro (R7.4). Uma tarefa verifica isso. Se não for
-  o caso na versão instalada, o fallback é um `prepare` que checa a existência de `.git` antes.
 
 ### CI (`.github/workflows/ci.yml`)
 
@@ -256,7 +270,6 @@ concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }
 jobs:
   check:
     runs-on: ubuntu-latest
-    env: { HUSKY: '0' }               # não instala hooks na CI
     steps:
       - checkout
       - setup-node com node-version-file: .nvmrc e cache: npm   # R8.2
@@ -318,7 +331,7 @@ A seção atual sobre o fluxo com o Claude Code continua.
 ```mermaid
 flowchart LR
   subgraph Local
-    I[npm install] -->|prepare| H[Husky instala hooks]
+    I[npm install] -->|prepare| H[install-hooks grava .git/hooks/pre-commit]
     D[npm run dev] --> V[Vite] -->|importa .ts| S[@trincheira/shared]
     T[npm test] --> VT[Vitest: shared + tooling]
     L[npm run lint] --> E[ESLint] --> TC[tsc por pacote] --> P[prettier --check]
@@ -347,7 +360,7 @@ Em tempo de execução, o fluxo do cliente é: `main.ts` cria o jogo, a `BootSce
 | Prettier separado (`prettier --check`) + `eslint-config-prettier` | `eslint-plugin-prettier` | É a recomendação oficial do Prettier: mais rápido e sem ruído no ESLint. **Custo:** o Prettier aponta o arquivo, não a linha (R1.5 ajustada) |
 | Prettier ignora `docs/` e `*.md` | Formatar Markdown | Não reescrever as specs nem realinhar tabelas |
 | Vitest *projects* na raiz | `npm test --workspaces` | Uma execução só, e permite o projeto `tooling` com o teste das regras de lint |
-| Husky + lint-staged, só checando | `simple-git-hooks`; lint-staged com `--write` | Husky é o padrão mais conhecido e sai sem erro fora do git. Checar sem reescrever evita commits com conteúdo diferente do revisado |
+| Script próprio gravando em `.git/hooks` + lint-staged, só checando (revisado na T7) | Husky; `simple-git-hooks`; lint-staged com `--write` | O Husky troca o `core.hooksPath` e anula hooks globais do desenvolvedor; o `simple-git-hooks` pode gravar dentro do `core.hooksPath` global. Gravar em `.git/hooks` funciona com ou sem hooks globais. Checar sem reescrever evita commits com conteúdo diferente do revisado |
 | Node 26 (`.nvmrc` + `engines`) | Node 24 (instalado hoje na máquina) | O 26 é a LTS ativa desde out/2026, com suporte até abr/2029. O 24 já está em manutenção |
 | `postgres:19` | `postgres:19-alpine`; versão 18 | A 19 é a estável mais recente (19/11/2026). A imagem Debian evita diferenças de locale/ICU do Alpine |
 | `db:down` = `compose down` | `compose stop` | Recria o contêiner limpo a cada `up`; os dados ficam no volume nomeado |
@@ -423,8 +436,8 @@ arquivo mal formatado; ESLint e tsc indicam arquivo e linha.
 | R5.1–R5.7 | `shared/src/rng.ts` + `shared/src/rng.test.ts` (casos listados na estratégia de testes) |
 | R6.1, R6.2 | `client/src/main.ts` (escala FIT + CENTER_BOTH) |
 | R6.3 | `client/src/scenes/BootScene.ts` (texto com constantes e RNG do shared) |
-| R7.1, R7.2 | `.husky/pre-commit` + `lint-staged` (só checagem) |
-| R7.3, R7.4 | script `prepare: husky` (verificação manual fora do git) |
+| R7.1, R7.2 | `.git/hooks/pre-commit` (gerado) + `lint-staged` (só checagem) |
+| R7.3, R7.4 | `tooling/install-hooks.ts` via `prepare` + `tooling/install-hooks.test.ts` |
 | R8.1–R8.4 | `.github/workflows/ci.yml` |
 | R9.1–R9.3 | `compose.yaml` (volume `pgdata`, healthcheck) + scripts `db:*` |
 | R9.4 | `compose.yaml` com `${VAR:-padrão}` + `.env.example` |

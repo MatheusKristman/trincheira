@@ -107,24 +107,26 @@ funciona, mas o `npm install` mostra o aviso de versão (que é justamente o que
       - Tudo isso funciona com o Docker/banco desligado.
   - Requisitos: R1.2, R1.7, R3.1, R5.3 (no navegador), R6.1, R6.2, R6.3, RNF (navegadores)
 
-- [ ] **T7. Hooks de pré-commit**
-  - O que fazer:
-    - Husky e lint-staged como devDependencies, com script `prepare: husky`.
-    - `.husky/pre-commit` rodando `npx lint-staged`.
-    - Configuração do `lint-staged` no `package.json`, só checando, conforme o design.
+- [x] **T7. Hooks de pré-commit**
+  - O que fazer (revisado: script próprio em vez de Husky, ver design):
+    - `tooling/install-hooks.ts` com `installHooks()` e script `prepare` rodando o arquivo.
+    - `tooling/install-hooks.test.ts` com repositórios git temporários.
+    - lint-staged como devDependency e configuração no `package.json`, só checando, conforme o
+      design.
   - Verificação:
-    - Depois de `npm install`, o hook existe em `.husky/` e o git aponta para ele
-      (`git config core.hooksPath`).
+    - `npm test` passa, cobrindo: instalação em repositório git, hook executável e com marcador,
+      reinstalação idempotente, `pre-commit` de outra origem preservado e diretório sem git
+      terminando sem erro.
+    - Depois de `npm install`, existe `.git/hooks/pre-commit` e o `core.hooksPath` não foi alterado.
     - Um commit com `.ts` mal formatado ou com erro de lint é bloqueado e mostra o problema.
     - Um commit limpo passa.
-    - Uma cópia do projeto sem `.git` (`git archive` em pasta temporária) roda `npm install` sem
-      erro. Se falhar, aplicar o fallback do design.
+    - Uma cópia do projeto sem `.git` (`git archive` em pasta temporária) roda o `prepare` sem erro.
   - Requisitos: R7.1, R7.2, R7.3, R7.4
 
 - [ ] **T8. CI no GitHub Actions**
   - O que fazer:
     - `.github/workflows/ci.yml` conforme o design: push e pull_request, `concurrency`,
-      `HUSKY=0`, `setup-node` com `node-version-file: .nvmrc` e cache npm, `npm ci`,
+      `setup-node` com `node-version-file: .nvmrc` e cache npm, `npm ci`,
       `npm run lint`, `npm test`. Sem serviço de banco.
   - Verificação:
     - `npm run format:check` passa, porque o YAML também é formatado.

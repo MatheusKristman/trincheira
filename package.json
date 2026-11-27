@@ -16,7 +16,8 @@
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "lint": "npm run lint:eslint && npm run typecheck && npm run format:check",
     "lint:eslint": "eslint . --max-warnings=0",
-    "dev": "npm run dev -w @trincheira/client"
+    "dev": "npm run dev -w @trincheira/client",
+    "prepare": "node tooling/install-hooks.ts"
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
@@ -25,9 +26,17 @@
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "globals": "^17.14.0",
+    "lint-staged": "^17.6.2",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
+  },
+  "lint-staged": {
+    "*.{ts,js}": [
+      "eslint --max-warnings=0",
+      "prettier --check"
+    ],
+    "*.{json,yaml,yml,html,css}": "prettier --check"
   }
 }
