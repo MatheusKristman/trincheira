@@ -182,9 +182,11 @@ Os módulos nativos do Node também ficam bloqueados: eles são dependência de 
 o DOM, e o shared roda no navegador. Isso interpreta o contexto da R4 ("livre de dependências de
 plataforma").
 
-**Exceções (R4.5):** um bloco nomeado `shared-determinism-exceptions`, logo após o bloco 5, com uma
-lista `files` vazia e um comentário explicando que toda exceção precisa ser justificada ali. É o único
-jeito de abrir uma exceção, porque os comentários `eslint-disable` estão bloqueados.
+**Exceções (R4.5):** uma lista nomeada `sharedDeterminismExceptions` no `eslint.config.js`
+(`{ files, rules, reason }`), começando vazia e com um comentário explicando que toda exceção precisa
+ser justificada ali. Cada item vira um bloco `shared-determinism-exceptions` logo após o bloco 5. O
+ESLint não aceita bloco com `files` vazio, por isso o bloco só existe quando há exceção (ajuste feito
+na T5). É o único jeito de abrir uma exceção, porque os comentários `eslint-disable` estão bloqueados.
 
 **Limite conhecido:** o lint não é um sandbox. Acessos indiretos, como `globalThis['Math']`, passam.
 A revisão de código continua sendo a última barreira.

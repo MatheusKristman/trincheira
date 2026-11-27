@@ -70,7 +70,7 @@ funciona, mas o `npm install` mostra o aviso de versão (que é justamente o que
     - Nos três casos, a saída tem código diferente de zero.
   - Requisitos: R1.4, R1.5
 
-- [ ] **T5. Regras de determinismo do shared e teste das regras**
+- [x] **T5. Regras de determinismo do shared e teste das regras**
   - O que fazer:
     - Bloco 5 do `eslint.config.js` para `shared/**`, cobrindo src e testes, com as mensagens do
       design: `no-restricted-imports` (Phaser, Colyseus, módulos nativos do Node),

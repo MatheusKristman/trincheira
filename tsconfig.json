@@ -1,8 +1,8 @@
 {
-  // Checagem de tipos dos arquivos de configuração da raiz (e de tooling/, a partir da T5).
+  // Checagem de tipos dos arquivos de configuração da raiz e de tooling/.
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "tooling/**/*.ts"]
 }
