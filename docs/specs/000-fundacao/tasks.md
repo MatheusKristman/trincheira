@@ -44,7 +44,7 @@ funciona, mas o `npm install` mostra o aviso de versão (que é justamente o que
       arquivo e linha (prova de que o shared não tem DOM).
   - Requisitos: R1.3, R3.2, R3.3, RNF (strict, shared sem DOM, testes em shared)
 
-- [ ] **T3. RNG com seed e estado serializável**
+- [x] **T3. RNG com seed e estado serializável**
   - O que fazer:
     - `shared/src/rng.ts` (mulberry32, `createRng`, `restoreRng`, `Rng`, `RngState`), conforme o design.
     - Exportar pelo `index.ts`.
