@@ -1,0 +1,24 @@
+# Banco PostgreSQL local para desenvolvimento (R9). Nenhum código do projeto conecta a ele ainda
+# (spec 010). Comandos: npm run db:up | db:down | db:reset | db:logs.
+name: trincheira
+
+services:
+  db:
+    image: postgres:19 # major fixa (R9.7)
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-trincheira}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trincheira}
+      POSTGRES_DB: ${POSTGRES_DB:-trincheira}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      # Imagens 18+ guardam os dados em /var/lib/postgresql/<versão>/docker: monta-se o pai.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  pgdata:

@@ -17,7 +17,11 @@
     "lint": "npm run lint:eslint && npm run typecheck && npm run format:check",
     "lint:eslint": "eslint . --max-warnings=0",
     "dev": "npm run dev -w @trincheira/client",
-    "prepare": "node tooling/install-hooks.ts"
+    "prepare": "node tooling/install-hooks.ts",
+    "db:up": "docker compose up -d --wait --force-recreate",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v",
+    "db:logs": "docker compose logs -f db"
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",

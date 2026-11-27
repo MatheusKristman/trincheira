@@ -135,7 +135,7 @@ funciona, mas o `npm install` mostra o aviso de versão (que é justamente o que
     - Um teste quebrado num branch de teste deixa a execução vermelha. Depois, o branch é descartado.
   - Requisitos: R8.1, R8.2, R8.3, R8.4
 
-- [ ] **T9. PostgreSQL local com Docker Compose**
+- [x] **T9. PostgreSQL local com Docker Compose**
   - O que fazer:
     - `compose.yaml` conforme o design: `postgres:19`, variáveis com padrão, volume `pgdata` em
       `/var/lib/postgresql` e healthcheck.

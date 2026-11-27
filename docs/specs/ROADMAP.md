@@ -4,7 +4,7 @@ Ordem planejada. Cada item vira uma pasta em `docs/specs/` quando começar.
 
 | # | Spec | Objetivo | Status |
 |---|---|---|---|
-| 000 | fundacao | Monorepo, TypeScript, Vite + Phaser, Vitest, lint, CI, hooks, PostgreSQL local (Docker) | Aprovada; em implementação (8/10 tarefas) |
+| 000 | fundacao | Monorepo, TypeScript, Vite + Phaser, Vitest, lint, CI, hooks, PostgreSQL local (Docker) | Aprovada; em implementação (9/10 tarefas) |
 | 001 | terreno-destrutivel | Máscara de pixels, geração do mapa, explosão abre buraco, renderização | Requisitos/design/tarefas prontos para revisão |
 | 002 | personagem-movimento | Andar, pular, cair, colisão com terreno, morte na água/fora do mapa | A fazer |
 | 003 | projetil-explosao | Mira, força, gravidade, vento, explosão, dano e empurrão | A fazer |

@@ -212,7 +212,7 @@ A revisão de código continua sendo a última barreira.
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:up": "docker compose up -d --wait",
+    "db:up": "docker compose up -d --wait --force-recreate",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v",
     "db:logs": "docker compose logs -f db",
@@ -309,7 +309,9 @@ volumes:
   um `DATABASE_URL` comentado para a spec 010.
 - **`.env` fora do git (R9.5):** o `.gitignore` atual já ignora `.env`.
 - **Subir, parar e apagar:**
-  - `db:up` sobe o banco e espera o healthcheck passar (`--wait`) (R9.1);
+  - `db:up` sobe o banco e espera o healthcheck passar (`--wait`) (R9.1). Usa `--force-recreate`
+    porque, depois de uma falha por porta ocupada, o Compose reaproveitaria o contêiner criado
+    sem a porta publicada (achado na T9). Recriar não perde dados: eles ficam no volume;
   - `db:down` remove o contêiner e mantém o volume nomeado (R9.2, R9.3);
   - `db:reset` (`down -v`) é a única forma de apagar os dados, sempre explícita (R9.3).
 - **Porta ocupada (R9.6):** o próprio Docker falha com "port is already allocated" citando a porta.
