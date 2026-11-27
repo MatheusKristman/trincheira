@@ -123,7 +123,7 @@ funciona, mas o `npm install` mostra o aviso de versão (que é justamente o que
     - Uma cópia do projeto sem `.git` (`git archive` em pasta temporária) roda o `prepare` sem erro.
   - Requisitos: R7.1, R7.2, R7.3, R7.4
 
-- [ ] **T8. CI no GitHub Actions**
+- [x] **T8. CI no GitHub Actions**
   - O que fazer:
     - `.github/workflows/ci.yml` conforme o design: push e pull_request, `concurrency`,
       `setup-node` com `node-version-file: .nvmrc` e cache npm, `npm ci`,
