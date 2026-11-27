@@ -110,7 +110,7 @@ describe('erros de intervalo (R5.5)', () => {
   it('lança RangeError para limites inválidos', () => {
     const rng = createRng(7);
     expect(() => rng.int(1.5, 3)).toThrow(RangeError);
-    expect(() => rng.int(0, 2 ** 32)).toThrow(RangeError);
+    expect(() => rng.int(0, 0x100000000)).toThrow(RangeError);
     expect(() => rng.range(Number.NaN, 1)).toThrow(RangeError);
     expect(() => rng.range(0, Number.POSITIVE_INFINITY)).toThrow(RangeError);
   });
@@ -161,7 +161,7 @@ describe('estado salvável', () => {
       { algorithm: 'xoshiro', state: 1 },
       { algorithm: 'mulberry32' },
       { algorithm: 'mulberry32', state: -1 },
-      { algorithm: 'mulberry32', state: 2 ** 32 },
+      { algorithm: 'mulberry32', state: 0x100000000 },
       { algorithm: 'mulberry32', state: 1.5 },
       { algorithm: 'mulberry32', state: '1' },
     ];

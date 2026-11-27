@@ -13,6 +13,9 @@ const PLATFORM_MESSAGE =
   'ele roda igual no cliente e no servidor.';
 const RANDOM_MESSAGE =
   'Math.random() não é determinístico. Use createRng(seed) de shared/src/rng.ts.';
+const INEXACT_MATH_MESSAGE =
+  'Função ou operador com resultado que varia entre motores JavaScript. shared/ só usa ' +
+  'operações exatas (ADR-003: docs/decisoes/ADR-003-matematica-deterministica.md).';
 const TIME_MESSAGE =
   'shared/ é determinístico: não leia o relógio nem agende por tempo real. ' +
   'Use o passo fixo FIXED_DT.';
@@ -38,9 +41,35 @@ const timeAndEntropyGlobals = [
   'crypto',
   'process',
 ];
+// Funções Math "aproximadas pela implementação" na especificação ECMAScript (ADR-003).
+const inexactMathFunctions = [
+  'sin',
+  'cos',
+  'tan',
+  'asin',
+  'acos',
+  'atan',
+  'atan2',
+  'sinh',
+  'cosh',
+  'tanh',
+  'asinh',
+  'acosh',
+  'atanh',
+  'exp',
+  'expm1',
+  'log',
+  'log1p',
+  'log2',
+  'log10',
+  'pow',
+  'cbrt',
+  'hypot',
+];
 const nodeBuiltins = builtinModules.filter((name) => !name.startsWith('_'));
 
-// Regras de determinismo e pureza de shared/. Também valem para os testes (R4.5).
+// Regras de determinismo e pureza de shared/. Também valem para os testes (R4.5 da spec 000)
+// e incluem a matemática exata do ADR-003.
 const determinismRules = {
   'no-restricted-imports': [
     'error',
@@ -60,6 +89,16 @@ const determinismRules = {
   'no-restricted-properties': [
     'error',
     { object: 'Math', property: 'random', message: RANDOM_MESSAGE },
+    ...inexactMathFunctions.map((property) => ({
+      object: 'Math',
+      property,
+      message: INEXACT_MATH_MESSAGE,
+    })),
+  ],
+  'no-restricted-syntax': [
+    'error',
+    { selector: "BinaryExpression[operator='**']", message: INEXACT_MATH_MESSAGE },
+    { selector: "AssignmentExpression[operator='**=']", message: INEXACT_MATH_MESSAGE },
   ],
 };
 
@@ -67,7 +106,13 @@ const determinismRules = {
 // comentários eslint-disable dessas regras em shared/ são bloqueados.
 // Cada exceção precisa de um motivo, por exemplo:
 //   { files: ['shared/src/foo.bench.ts'], rules: ['no-restricted-globals'], reason: '...' }
-const sharedDeterminismExceptions = [];
+const sharedDeterminismExceptions = [
+  {
+    files: ['shared/**/*.bench.ts'],
+    rules: ['no-restricted-globals'],
+    reason: 'Arquivos de medição de desempenho (vitest bench) podem usar performance e timers.',
+  },
+];
 
 export default defineConfig([
   // 1. Arquivos ignorados.

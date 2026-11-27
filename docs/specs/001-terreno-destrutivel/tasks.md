@@ -7,7 +7,7 @@
 > Cada tarefa deve caber em uma sessão curta, deixar o projeto compilando e ter verificação clara.
 > Ao fim de cada tarefa, `npm test` e `npm run lint` devem passar.
 
-- [ ] **T1. Regras de lint do ADR-003**
+- [x] **T1. Regras de lint do ADR-003**
   - O que fazer:
     - No bloco `shared-determinism` do `eslint.config.js`:
       - `no-restricted-properties` para as funções `Math.*` proibidas no ADR-003;

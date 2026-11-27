@@ -24,7 +24,7 @@ export interface Rng {
   getState(): RngState;
 }
 
-const UINT32_RANGE = 2 ** 32;
+const UINT32_RANGE = 0x100000000;
 const UINT32_MAX = UINT32_RANGE - 1;
 const MULBERRY32_INCREMENT = 0x6d2b79f5;
 

@@ -93,3 +93,80 @@ describe('fora de shared/', () => {
     expect(await lint('client/src/fixture.ts', code)).toEqual([]);
   });
 });
+
+describe('matemática determinística em shared/ (ADR-003)', () => {
+  const INEXACT = 'ADR-003';
+  const inexactFunctions = [
+    'sin',
+    'cos',
+    'tan',
+    'asin',
+    'acos',
+    'atan',
+    'atan2',
+    'sinh',
+    'cosh',
+    'tanh',
+    'asinh',
+    'acosh',
+    'atanh',
+    'exp',
+    'expm1',
+    'log',
+    'log1p',
+    'log2',
+    'log10',
+    'pow',
+    'cbrt',
+    'hypot',
+  ];
+
+  it.each(inexactFunctions)('reprova Math.%s em shared/', async (fn) => {
+    const messages = await lint('shared/src/fixture.ts', `export const v = Math.${fn}(1, 2);`);
+    const match = messages.find((m) => m.ruleId === 'no-restricted-properties');
+    expect(match, JSON.stringify(messages)).toBeDefined();
+    expect(match?.message).toContain(INEXACT);
+  });
+
+  it.each([
+    ['**', 'export const v = 2 ** 3;'],
+    ['**=', 'let v = 2;\nv **= 3;\nexport { v };'],
+  ])('reprova o operador %s em shared/', async (_op, code) => {
+    const messages = await lint('shared/src/fixture.test.ts', code);
+    const match = messages.find((m) => m.ruleId === 'no-restricted-syntax');
+    expect(match, JSON.stringify(messages)).toBeDefined();
+    expect(match?.message).toContain(INEXACT);
+  });
+
+  it('permite as operações exatas em shared/', async () => {
+    const code = [
+      'export const a = Math.sqrt(2) + Math.floor(1.5) + Math.ceil(1.5) + Math.round(1.5);',
+      'export const b = Math.imul(3, 4) + Math.abs(-1) + Math.min(1, 2) + Math.max(1, 2);',
+      'export const c = Math.trunc(1.5) + Math.sign(-2) + Math.fround(0.1) + Math.clz32(1);',
+    ].join('\n');
+    expect(await lint('shared/src/fixture.ts', code)).toEqual([]);
+  });
+
+  it('não restringe Math.sin nem ** no cliente', async () => {
+    const code = 'export const v = Math.sin(1) + 2 ** 3;';
+    expect(await lint('client/src/fixture.ts', code)).toEqual([]);
+  });
+});
+
+describe('exceção declarada para arquivos .bench.ts', () => {
+  it('permite performance.now() em shared/**/*.bench.ts', async () => {
+    const code = 'export const t = performance.now();';
+    expect(await lint('shared/src/fixture.bench.ts', code)).toEqual([]);
+  });
+
+  it('continua reprovando performance.now() fora de .bench.ts', async () => {
+    const messages = await lint('shared/src/fixture.ts', 'export const t = performance.now();');
+    expect(messages.map((m) => m.ruleId)).toContain('no-restricted-globals');
+  });
+
+  it('não libera Math.random nem funções inexatas em .bench.ts', async () => {
+    const code = 'export const r = Math.random() + Math.sin(1);';
+    const messages = await lint('shared/src/fixture.bench.ts', code);
+    expect(messages.filter((m) => m.ruleId === 'no-restricted-properties')).toHaveLength(2);
+  });
+});
