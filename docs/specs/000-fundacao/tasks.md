@@ -10,7 +10,7 @@
 **Pré-requisito recomendado:** Node 26 instalado (`nvm install 26 && nvm use`). Com o Node 24, tudo
 funciona, mas o `npm install` mostra o aviso de versão (que é justamente o que a T1 verifica).
 
-- [ ] **T1. Esqueleto do monorepo e formatação**
+- [x] **T1. Esqueleto do monorepo e formatação**
   - O que fazer:
     - `package.json` raiz: `private`, `type: module`, `workspaces: ["shared"]` (o `client` entra na
       T6), `engines.node: ">=26 <27"`, scripts `format` e `format:check`, Prettier como
@@ -27,7 +27,7 @@ funciona, mas o `npm install` mostra o aviso de versão (que é justamente o que
     - Os arquivos de `docs/` não são tocados.
   - Requisitos: R1.1, R1.6, R2.1, R2.2
 
-- [ ] **T2. Pacote shared com constantes e Vitest**
+- [x] **T2. Pacote shared com constantes e Vitest**
   - O que fazer:
     - `shared/package.json` (`@trincheira/shared`, `exports` → `./src/index.ts`, script `typecheck`).
     - `shared/tsconfig.json` (só `src`, sem testes, `types: []`) e `shared/tsconfig.test.json`.
