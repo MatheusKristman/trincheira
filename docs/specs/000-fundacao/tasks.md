@@ -1,7 +1,7 @@
 # Tarefas: Fundação do projeto
 
 **Spec:** 000-fundacao
-**Status:** Aprovado
+**Status:** Concluído
 **Design:** ./design.md
 
 > Cada tarefa deve caber em uma sessão curta, deixar o projeto compilando e ter verificação clara.
@@ -152,7 +152,7 @@ funciona, mas o `npm install` mostra o aviso de versão (que é justamente o que
     - `npm test` e `npm run lint` continuam passando com o banco desligado.
   - Requisitos: R9.1, R9.2, R9.3, R9.4, R9.5, R9.6, R9.7
 
-- [ ] **T10. README e checagem final**
+- [x] **T10. README e checagem final**
   - O que fazer:
     - Atualizar o `README.md` com pré-requisitos (Node 26 via `.nvmrc`, Docker com Compose), a tabela
       de comandos e a seção do banco (copiar o `.env.example`, trocar a porta se estiver ocupada).
