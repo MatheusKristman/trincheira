@@ -27,7 +27,7 @@
     - `npm run lint` passa.
   - Requisitos: R5.4
 
-- [ ] **T2. Terreno: dados, consultas e hash**
+- [x] **T2. Terreno: dados, consultas e hash**
   - O que fazer:
     - `MAP_WIDTH`/`MAP_HEIGHT` em `constants.ts`.
     - `shared/src/terrain/terrain.ts`: `Terrain`, `Rect`, `createTerrain`, `isSolid`, `isSurface`

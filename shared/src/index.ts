@@ -1,3 +1,12 @@
-export { FIXED_DT, GAME_HEIGHT, GAME_WIDTH, TICK_RATE } from './constants.ts';
+export {
+  FIXED_DT,
+  GAME_HEIGHT,
+  GAME_WIDTH,
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  TICK_RATE,
+} from './constants.ts';
 export { createRng, restoreRng } from './rng.ts';
 export type { Rng, RngState } from './rng.ts';
+export { EMPTY, SOLID, createTerrain, isSolid, isSurface, terrainHash } from './terrain/terrain.ts';
+export type { Rect, Terrain } from './terrain/terrain.ts';
