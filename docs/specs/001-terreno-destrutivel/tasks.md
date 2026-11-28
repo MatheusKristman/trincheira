@@ -45,7 +45,7 @@
       - `cells.byteLength === 2560 * 1440` para o mapa padrão.
   - Requisitos: R1.1, R1.2, R1.3, R1.4, R1.5, R5.2, RNF (consulta O(1), ≤ 4 MB)
 
-- [ ] **T3. Destruição: `carveCircle`**
+- [x] **T3. Destruição: `carveCircle`**
   - O que fazer:
     - `shared/src/terrain/carve.ts` conforme o design: faixa limitada ao mapa, teste de distância ao
       quadrado a partir do centro do pixel, `Rect` mínimo ou `null`, validação com `RangeError`.

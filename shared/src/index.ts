@@ -10,3 +10,4 @@ export { createRng, restoreRng } from './rng.ts';
 export type { Rng, RngState } from './rng.ts';
 export { EMPTY, SOLID, createTerrain, isSolid, isSurface, terrainHash } from './terrain/terrain.ts';
 export type { Rect, Terrain } from './terrain/terrain.ts';
+export { carveCircle } from './terrain/carve.ts';
