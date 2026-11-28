@@ -50,7 +50,7 @@
     - `npm run lint` passa.
   - Requisitos: R1.2
 
-- [ ] **T4. Estado do personagem, posicionamento e hash**
+- [x] **T4. Estado do personagem, posicionamento e hash**
   - O que fazer:
     - `shared/src/character/character.ts`: `Facing`, `DeathCause`, `CharacterParams`,
       `CharacterState`, `placeCharacter` e `characterHash`.

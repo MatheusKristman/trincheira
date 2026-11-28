@@ -19,3 +19,5 @@ export { REFERENCE_EXPLOSIONS, REFERENCE_SEED, runReferenceScenario } from './te
 export type { ReferenceExplosion } from './terrain/reference.ts';
 export { DEFAULT_WATER_LEVEL, waterY } from './world.ts';
 export type { World } from './world.ts';
+export { DEFAULT_CHARACTER_PARAMS, characterHash, placeCharacter } from './character/character.ts';
+export type { CharacterParams, CharacterState, DeathCause, Facing } from './character/character.ts';
