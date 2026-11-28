@@ -441,3 +441,99 @@ describe('stepCharacter: dano de queda (R6)', () => {
     });
   });
 });
+
+describe('stepCharacter: água (R7.2)', () => {
+  /** Mundo sem terreno de 30x100, com água a partir da linha 80. */
+  const pool: World = { ...world(30, 100, () => false), waterLevel: 20 };
+
+  it('cair na água mata ("water"), com vida cheia, no subpasso em que o corpo a toca', () => {
+    let s = character({ y: 25 });
+    let steps = 0;
+    while (s.alive && steps < 100) {
+      s = stepCharacter(s, NO_INTENT, pool);
+      steps++;
+    }
+    expect(s).toMatchObject({ alive: false, deathCause: 'water', health: 100 });
+    // O corpo ocupa [y - 20, y): toca a água (y >= 80) assim que y > 80, e o subpasso é ≤ 1 px.
+    expect(s.y).toBeGreaterThan(80);
+    expect(s.y).toBeLessThanOrEqual(81);
+    // Morto, nada mais muda.
+    expect(stepCharacter(s, { walk: 1, jump: 'forward', face: -1 }, pool)).toBe(s);
+  });
+
+  it('com os pés exatamente na linha da água, ainda está vivo', () => {
+    const floor: World = { ...world(30, 100, (_, y) => y >= 80), waterLevel: 20 };
+    const s = stepCharacter(character({ y: 80, grounded: true }), NO_INTENT, floor);
+    expect(s.alive).toBe(true);
+  });
+
+  it('andar rampa abaixo até a água também mata, mesmo no chão', () => {
+    // Rampa descendo 3 px por coluna; água a partir da linha 150.
+    const ramp: World = { ...world(80, 300, (x, y) => y >= 40 + 3 * x), waterLevel: 150 };
+    let s = placeCharacter(ramp, 20);
+    let steps = 0;
+    while (s.alive && steps < 100) {
+      s = stepCharacter(s, RIGHT, ramp);
+      steps++;
+    }
+    expect(s).toMatchObject({ alive: false, deathCause: 'water', grounded: true, health: 100 });
+    expect(s.y).toBeGreaterThan(150);
+    expect(s.y).toBeLessThanOrEqual(150 + STEP_HEIGHT);
+  });
+});
+
+describe('stepCharacter: sair do mapa (R8.1, R8.2)', () => {
+  const sky = world(80, 400, () => false);
+
+  for (const dir of [1, -1] as const) {
+    it(`sair inteiramente pelo lado ${dir} mata com causa "out-of-map"`, () => {
+      let s = character({ x: dir === 1 ? 75 : 5, y: 50, vx: 2 * dir });
+      const xs: number[] = [];
+      while (s.alive && xs.length < 100) {
+        s = stepCharacter(s, NO_INTENT, sky);
+        xs.push(s.x);
+      }
+      expect(s).toMatchObject({ alive: false, deathCause: 'out-of-map', health: 100 });
+      if (dir === 1) {
+        expect(s.x - 6).toBe(80); // borda esquerda do corpo exatamente na largura
+      } else {
+        expect(s.x + 6).toBe(0);
+      }
+    });
+  }
+
+  it('com metade do corpo para fora, continua vivo', () => {
+    const s = stepCharacter(character({ x: 80, y: 50 }), NO_INTENT, sky);
+    expect(s.alive).toBe(true);
+    const left = stepCharacter(character({ x: 0, y: 50 }), NO_INTENT, sky);
+    expect(left.alive).toBe(true);
+  });
+
+  it('andando para além da borda do mapa, morre ao sair inteiro, sem chegar a cair', () => {
+    const plain = world(80, 100, (_, y) => y >= 30);
+    let s = character({ x: 60, grounded: true });
+    let steps = 0;
+    while (s.alive && steps < 100) {
+      s = stepCharacter(s, RIGHT, plain);
+      if (s.alive) expect(s.grounded).toBe(true);
+      steps++;
+    }
+    expect(s).toMatchObject({ alive: false, deathCause: 'out-of-map', x: 86, y: 30 });
+  });
+
+  it('subir acima do topo não mata: volta a cair e pousa vivo', () => {
+    // Chão na linha 60: o pulo para trás (~73 px) leva os pés acima do topo do mapa.
+    const low = world(200, 100, (_, y) => y >= 60);
+    let s = stepCharacter(placeCharacter(low, 100), { walk: 0, jump: 'backward', face: null }, low);
+    let minY = s.y;
+    let steps = 0;
+    while (!s.grounded && steps < 200) {
+      s = stepCharacter(s, NO_INTENT, low);
+      minY = Math.min(minY, s.y);
+      expect(s.alive).toBe(true);
+      steps++;
+    }
+    expect(minY).toBeLessThan(0);
+    expect(s).toMatchObject({ grounded: true, alive: true, y: 60, health: 100 });
+  });
+});

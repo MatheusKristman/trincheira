@@ -139,7 +139,7 @@
     - `npm run lint` passa.
   - Requisitos: R6.1, R6.2, R6.3, R6.4
 
-- [ ] **T9. Morte na água e fora do mapa**
+- [x] **T9. Morte na água e fora do mapa**
   - O que fazer:
     - Em `stepCharacter`: checagem de água e de bordas laterais a cada subpasso (andando e no ar);
       nenhuma checagem acima do topo.

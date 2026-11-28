@@ -1,8 +1,9 @@
 import type { Terrain } from '../terrain/terrain.ts';
-import type { World } from '../world.ts';
+import { waterY, type World } from '../world.ts';
 import type { CharacterState, DeathCause, Facing } from './character.ts';
 import { boxCollides, isSupported } from './collision.ts';
 import {
+  CHARACTER_WIDTH,
   FALL_DAMAGE_PER_SPEED,
   FALL_DAMAGE_SPEED,
   GRAVITY,
@@ -38,6 +39,7 @@ const STEP = STEP_HEIGHT;
 const WALK = WALK_SPEED;
 const DAMAGE_SPEED = FALL_DAMAGE_SPEED;
 const DAMAGE_PER_SPEED = FALL_DAMAGE_PER_SPEED;
+const HALF_W = CHARACTER_WIDTH / 2;
 
 /** Estado de trabalho de um passo: mutável só dentro de stepCharacter. */
 interface Body {
@@ -50,6 +52,14 @@ interface Body {
   health: number;
   alive: boolean;
   deathCause: DeathCause | null;
+}
+
+/** O que o passo precisa saber do mundo, calculado uma vez. */
+interface Ctx {
+  readonly terrain: Terrain;
+  /** Linha da água: o corpo, que ocupa [y - 20, y), toca a água quando y > waterLine. */
+  readonly waterLine: number;
+  readonly width: number;
 }
 
 /** Avança um passo fixo. Função pura: não altera `state` e devolve um novo estado. */
@@ -73,8 +83,10 @@ export function stepCharacter(
     deathCause: state.deathCause,
   };
 
+  const ctx: Ctx = { terrain: world.terrain, waterLine: waterY(world), width: world.terrain.width };
+
   // 2. Chão destruído: sem apoio, passa a cair já neste passo. (R5.2)
-  if (body.grounded && !isSupported(world.terrain, body.x, body.y)) {
+  if (body.grounded && !isSupported(ctx.terrain, body.x, body.y)) {
     body.grounded = false;
     body.vy = 0;
   }
@@ -90,16 +102,33 @@ export function stepCharacter(
       body.grounded = false;
     } else if (intent.walk !== 0) {
       body.facing = intent.walk;
-      walk(body, world.terrain, intent.walk, WALK * state.params.walkSpeedMultiplier);
+      walk(body, ctx, intent.walk, WALK * state.params.walkSpeedMultiplier);
     }
   } else {
     // 4. No ar: intenções ignoradas (R3.5, R4.3); gravidade até a velocidade máxima (R5.1).
     //    Depois de um pulo ou de sair da borda, a física do ar começa no passo seguinte.
     body.vy = Math.min(body.vy + G, MAX_FALL);
-    moveInAir(body, world.terrain);
+    moveInAir(body, ctx);
   }
 
   return { ...state, ...body };
+}
+
+/**
+ * 5. Checagens de morte, feitas depois de cada subpasso (R7.2, R8.1):
+ * - água: o corpo toca a linha da água, com qualquer vida;
+ * - fora do mapa: o corpo saiu inteiro pela esquerda ou pela direita.
+ * Acima do topo não há checagem: o personagem continua sob a gravidade e volta (R8.2).
+ * Devolve true se o personagem morreu; o movimento para na posição em que morreu.
+ */
+function checkDeath(body: Body, ctx: Ctx): boolean {
+  let cause: DeathCause | null = null;
+  if (body.y > ctx.waterLine) cause = 'water';
+  else if (body.x + HALF_W <= 0 || body.x - HALF_W >= ctx.width) cause = 'out-of-map';
+  if (cause === null) return false;
+  body.alive = false;
+  body.deathCause = cause;
+  return true;
 }
 
 /**
@@ -110,7 +139,8 @@ export function stepCharacter(
  * - bloqueado: sobe o primeiro degrau livre de até STEP_HEIGHT px (R3.2) ou para, como numa
  *   parede (R3.3).
  */
-function walk(body: Body, terrain: Terrain, dir: -1 | 1, distance: number): void {
+function walk(body: Body, ctx: Ctx, dir: -1 | 1, distance: number): void {
+  const { terrain } = ctx;
   let remaining = distance;
   while (remaining > 0) {
     const nx = body.x + Math.min(remaining, 1) * dir;
@@ -124,16 +154,18 @@ function walk(body: Body, terrain: Terrain, dir: -1 | 1, distance: number): void
           body.grounded = false;
           body.vx = 0;
           body.vy = 0;
+          checkDeath(body, ctx);
           return;
         }
         body.y += drop;
       }
-      continue;
+    } else {
+      const rise = findStepUp(terrain, nx, body.y);
+      if (rise === null) return; // parede
+      body.x = nx;
+      body.y -= rise;
     }
-    const rise = findStepUp(terrain, nx, body.y);
-    if (rise === null) return; // parede
-    body.x = nx;
-    body.y -= rise;
+    if (checkDeath(body, ctx)) return;
   }
 }
 
@@ -158,8 +190,10 @@ function findStepUp(terrain: Terrain, x: number, y: number): number | null {
  * - x bloqueado: bateu de lado, vx = 0 (R4.5);
  * - y para cima bloqueado: bateu a cabeça, vy = 0 (R4.4);
  * - y para baixo bloqueado: pousa, zera vx e vy e fica no chão (R4.6).
+ * Depois de cada subpasso, checa a morte na água e fora do mapa.
  */
-function moveInAir(body: Body, terrain: Terrain): void {
+function moveInAir(body: Body, ctx: Ctx): void {
+  const { terrain } = ctx;
   // Eixo x.
   let remaining = Math.abs(body.vx);
   const dirX = body.vx < 0 ? -1 : 1;
@@ -170,6 +204,7 @@ function moveInAir(body: Body, terrain: Terrain): void {
       break;
     }
     body.x += d;
+    if (checkDeath(body, ctx)) return;
     remaining -= 1;
   }
 
@@ -187,6 +222,7 @@ function moveInAir(body: Body, terrain: Terrain): void {
       break;
     }
     body.y += d;
+    if (checkDeath(body, ctx)) return;
     remaining -= 1;
   }
 }
