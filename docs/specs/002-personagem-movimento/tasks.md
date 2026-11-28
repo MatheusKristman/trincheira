@@ -7,7 +7,7 @@
 > Cada tarefa deve caber em uma sessão curta, deixar o projeto compilando e ter verificação clara.
 > Ao fim de cada tarefa, `npm test` e `npm run lint` devem passar.
 
-- [ ] **T1. Mundo e nível da água**
+- [x] **T1. Mundo e nível da água**
   - O que fazer:
     - `shared/src/world.ts`: `World`, `DEFAULT_WATER_LEVEL` (100) e `waterY`.
     - `shared/src/terrain/generate.ts`: exportar `DEFAULT_MIN_THICKNESS`.

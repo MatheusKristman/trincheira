@@ -37,7 +37,8 @@ const OCTAVES: ReadonlyArray<readonly [number, number]> = [
 ];
 const TOTAL_AMPLITUDE = OCTAVES.reduce((sum, [, amplitude]) => sum + amplitude, 0);
 
-const DEFAULT_MIN_THICKNESS = 160;
+/** Espessura mínima padrão do terreno gerado, em px. Fica acima do nível de água padrão (R7.4). */
+export const DEFAULT_MIN_THICKNESS = 160;
 const DEFAULT_MAX_SLOPE = 3;
 
 interface ResolvedOptions {
