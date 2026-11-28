@@ -21,3 +21,5 @@ export { DEFAULT_WATER_LEVEL, waterY } from './world.ts';
 export type { World } from './world.ts';
 export { DEFAULT_CHARACTER_PARAMS, characterHash, placeCharacter } from './character/character.ts';
 export type { CharacterParams, CharacterState, DeathCause, Facing } from './character/character.ts';
+export { NO_INTENT, stepCharacter } from './character/step.ts';
+export type { CharacterIntent } from './character/step.ts';

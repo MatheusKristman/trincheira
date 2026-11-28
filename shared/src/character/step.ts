@@ -1,0 +1,118 @@
+import type { Terrain } from '../terrain/terrain.ts';
+import type { World } from '../world.ts';
+import type { CharacterState, Facing } from './character.ts';
+import { boxCollides } from './collision.ts';
+import { GRAVITY, MAX_FALL_SPEED } from './constants.ts';
+
+/**
+ * Passo de simulação do personagem: função pura chamada uma vez por passo fixo de 1/60 s.
+ * Recebe o estado e a intenção do jogador e devolve um novo estado. (ADR-004, R9.2)
+ *
+ * Toda movimentação é feita em subpassos de no máximo 1 px por eixo: como a caixa nunca avança
+ * mais de um pixel de cada vez, nenhuma velocidade atravessa o terreno. (R5.3)
+ */
+
+/** Intenção de um passo: o que o jogador quer, não o resultado. (ADR-004) */
+export interface CharacterIntent {
+  readonly walk: -1 | 0 | 1;
+  readonly jump: 'forward' | 'backward' | null;
+  /** Virar sem andar. (R3.6) */
+  readonly face: Facing | null;
+}
+
+export const NO_INTENT: CharacterIntent = { walk: 0, jump: null, face: null };
+
+// Cópias locais: no Vitest, ler exportações de outro módulo em laços quentes custa caro.
+const G = GRAVITY;
+const MAX_FALL = MAX_FALL_SPEED;
+
+/** Estado de trabalho de um passo: mutável só dentro de stepCharacter. */
+interface Body {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  facing: Facing;
+  grounded: boolean;
+}
+
+/** Avança um passo fixo. Função pura: não altera `state` e devolve um novo estado. */
+export function stepCharacter(
+  state: CharacterState,
+  intent: CharacterIntent,
+  world: World,
+): CharacterState {
+  // 1. Morto: não simula mais. (R8.3)
+  if (!state.alive) return state;
+
+  const body: Body = {
+    x: state.x,
+    y: state.y,
+    vx: state.vx,
+    vy: state.vy,
+    facing: state.facing,
+    grounded: state.grounded,
+  };
+
+  if (body.grounded) {
+    // 3. No chão: virar (R3.6). Andar também vira; o deslocamento vem na T6 e o pulo na T7.
+    if (intent.face !== null) body.facing = intent.face;
+    if (intent.walk !== 0) body.facing = intent.walk;
+  } else {
+    // 4. No ar: intenções ignoradas (R3.5, R4.3); gravidade até a velocidade máxima. (R5.1)
+    body.vy = Math.min(body.vy + G, MAX_FALL);
+    moveInAir(body, world.terrain);
+  }
+
+  return { ...state, ...body };
+}
+
+/**
+ * Física no ar: primeiro o eixo x, depois o y, cada um em subpassos de no máximo 1 px.
+ * - x bloqueado: bateu de lado, vx = 0 (R4.5);
+ * - y para cima bloqueado: bateu a cabeça, vy = 0 (R4.4);
+ * - y para baixo bloqueado: pousa, zera vx e vy e fica no chão (R4.6).
+ */
+function moveInAir(body: Body, terrain: Terrain): void {
+  // Eixo x.
+  let remaining = Math.abs(body.vx);
+  const dirX = body.vx < 0 ? -1 : 1;
+  while (remaining > 0) {
+    const d = Math.min(remaining, 1) * dirX;
+    if (boxCollides(terrain, body.x + d, body.y)) {
+      body.vx = 0;
+      break;
+    }
+    body.x += d;
+    remaining -= 1;
+  }
+
+  // Eixo y.
+  remaining = Math.abs(body.vy);
+  const dirY = body.vy < 0 ? -1 : 1;
+  while (remaining > 0) {
+    const d = Math.min(remaining, 1) * dirY;
+    if (boxCollides(terrain, body.x, body.y + d)) {
+      if (dirY < 0) {
+        body.vy = 0;
+      } else {
+        land(body);
+      }
+      break;
+    }
+    body.y += d;
+    remaining -= 1;
+  }
+}
+
+/**
+ * Pouso: zera a velocidade e marca o chão. (R4.6)
+ * Os pés vão para floor(y): o corpo continua nas mesmas linhas de pixels, e o estado no chão
+ * fica com y inteiro. O dano de queda entra aqui na T8.
+ */
+function land(body: Body): void {
+  body.y = Math.floor(body.y);
+  body.vx = 0;
+  body.vy = 0;
+  body.grounded = true;
+}

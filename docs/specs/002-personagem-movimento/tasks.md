@@ -68,7 +68,7 @@
     - `npm run lint` passa.
   - Requisitos: R1.1, R1.3, R1.4, R2.1, R2.2
 
-- [ ] **T5. Passo de simulação: intenções, morto e física no ar**
+- [x] **T5. Passo de simulação: intenções, morto e física no ar**
   - O que fazer:
     - `shared/src/character/step.ts`: `CharacterIntent`, `NO_INTENT` e `stepCharacter` com:
       - personagem morto devolvendo o mesmo estado;
