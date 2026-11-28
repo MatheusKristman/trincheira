@@ -22,7 +22,8 @@
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v",
     "db:logs": "docker compose logs -f db",
-    "bench": "vitest bench --run --reporter=verbose"
+    "bench": "vitest bench --run --reporter=verbose",
+    "maps:sample": "node tooling/make-sample-map.ts"
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",

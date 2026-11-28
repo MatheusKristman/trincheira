@@ -7,10 +7,12 @@ import {
   carveCircle,
   generateTerrain,
   runReferenceScenario,
+  terrainFromRgba,
   terrainHash,
   type Terrain,
 } from '@trincheira/shared';
 import { TerrainView } from '../terrain/TerrainView.ts';
+import { imagePixels } from '../terrain/imagePixels.ts';
 
 export const TERRAIN_TEST_SCENE = 'terrain-test';
 
@@ -28,7 +30,11 @@ const CLICK_EXPLOSION_RADIUS = 40;
 const FPS_INTERVAL_MS = 500;
 
 const CONTROLS_HELP =
-  'clique: explosão · botão direito: mover · roda: zoom · N: novo mapa · V: referência';
+  'clique: explosão · botão direito: mover · roda: zoom · N: novo mapa · I: imagem · V: referência';
+
+/** Mapa de exemplo por imagem (gerado por tooling/make-sample-map.ts). (R7.6) */
+const SAMPLE_MAP_KEY = 'sample-map';
+const SAMPLE_MAP_URL = 'maps/sample-map.png';
 
 /** Seed sorteada no cliente: aqui ela só escolhe o mapa, não decide resultado de jogo. */
 function randomSeed(): number {
@@ -57,6 +63,10 @@ export class TerrainTestScene extends Phaser.Scene {
 
   constructor() {
     super(TERRAIN_TEST_SCENE);
+  }
+
+  preload(): void {
+    this.load.image(SAMPLE_MAP_KEY, SAMPLE_MAP_URL);
   }
 
   create(): void {
@@ -130,11 +140,15 @@ export class TerrainTestScene extends Phaser.Scene {
     this.input.on('pointerup', stopDrag);
     this.input.on('pointerupoutside', stopDrag);
 
-    // N: novo mapa com seed sorteada (R7.5). V: cenário de referência, para comparar o hash
+    // N: novo mapa com seed sorteada (R7.5). I: mapa de exemplo por imagem (R7.6). V: cenário de referência, para comparar o hash
     // entre navegadores com REFERENCE_SCENARIO_HASH de shared/src/terrain/reference.test.ts (R5.1).
     this.input.keyboard?.on('keydown-N', () => {
       const seed = randomSeed();
       this.loadTerrain(generateTerrain({ seed }), `seed ${seed}`);
+    });
+    this.input.keyboard?.on('keydown-I', () => {
+      const terrain = terrainFromRgba(imagePixels(this, SAMPLE_MAP_KEY));
+      this.loadTerrain(terrain, 'imagem sample-map');
     });
     this.input.keyboard?.on('keydown-V', () => {
       this.loadTerrain(runReferenceScenario(), 'referência');

@@ -1,7 +1,7 @@
 # Tarefas: Terreno destrutível
 
 **Spec:** 001-terreno-destrutivel
-**Status:** Aprovado
+**Status:** Concluído
 **Design:** ./design.md
 
 > Cada tarefa deve caber em uma sessão curta, deixar o projeto compilando e ter verificação clara.
@@ -157,7 +157,7 @@
     60 FPS clicando uma vez por segundo. O Chromium headless renderiza por software e não serve para
     medir FPS.
 
-- [ ] **T10. Mapa de exemplo por imagem**
+- [x] **T10. Mapa de exemplo por imagem**
   - O que fazer:
     - `tooling/make-sample-map.ts`: desenha uma máscara 2560x1440 com morros, uma caverna e uma ilha
       flutuante, e grava o PNG RGBA com `node:zlib` e CRC32 próprio.
@@ -173,6 +173,10 @@
       - explosões funcionam no mapa por imagem;
       - o hash do mapa por imagem é igual no Chrome e no Firefox.
   - Requisitos: R3.1, R3.3 (no cliente), R7.6
+  - Verificado em 2026-11-27, no Chromium headless: I mostra `hash: 25f447ab`, igual ao calculado
+    no Node pelo `npm run maps:sample`; a caverna e as ilhas aparecem; explosões na ilha e no teto
+    da caverna abrem buracos sem grama.
+  - **Pendente, na máquina do usuário:** conferir no Firefox se I também mostra `25f447ab`.
 
 ## Cobertura dos critérios de aceite
 
