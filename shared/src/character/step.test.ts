@@ -342,23 +342,53 @@ describe('stepCharacter: pulos (R4.1, R4.2, R4.3)', () => {
   }
 
   for (const facing of [1, -1] as const) {
-    it(`pulo para frente, virado para ${facing}: sobe ~29 px e alcança 70 px`, () => {
+    it(`pulo para frente, virado para ${facing}: sobe ~29 px e alcança ~69 px`, () => {
       const { apex, end, steps } = jump(FORWARD, facing);
       expect(apex).toBeCloseTo(28.9, 9);
-      expect(end.x).toBe(200 + 70 * facing);
+      expect(end.x).toBeCloseTo(200 + 69 * facing, 9);
       expect(end).toMatchObject({ y: 150, grounded: true, vx: 0, vy: 0, facing, health: 100 });
       expect(steps).toBe(36);
     });
 
-    it(`pulo para trás, virado para ${facing}: sobe ~73 px e alcança 44 px para trás`, () => {
+    it(`pulo para trás, virado para ${facing}: sobe ~73 px e alcança ~43,5 px para trás`, () => {
       const { apex, end, steps } = jump(BACKWARD, facing);
       expect(apex).toBeCloseTo(72.9, 9);
-      expect(end.x).toBeCloseTo(200 - 44 * facing, 9);
+      expect(end.x).toBeCloseTo(200 - (43 + 7 / 15) * facing, 9);
       // O pulo para trás não vira o personagem.
       expect(end).toMatchObject({ y: 150, grounded: true, vx: 0, vy: 0, facing, health: 100 });
       expect(steps).toBe(56);
     });
   }
+
+  /** Rampa subindo para a direita; pula de x = 100 e devolve o avanço em x e em altura. */
+  function uphill(slope: number, intent: CharacterIntent, facing: 1 | -1): [number, number] {
+    const hill = world(400, 600, (x, y) => y >= 550 - Math.floor(x * slope));
+    const start = placeCharacter(hill, 100, {}, facing);
+    let s = stepCharacter(start, intent, hill);
+    for (let i = 0; i < 300 && !s.grounded; i++) s = stepCharacter(s, NO_INTENT, hill);
+    expect(s).toMatchObject({ grounded: true, alive: true, health: 100 });
+    return [s.x - start.x, start.y - s.y];
+  }
+
+  // Regressão: mover todo o x antes do y zerava o vx de qualquer pulo morro acima.
+  it.each([
+    [0.5, 40],
+    [1, 25],
+    [1.5, 10],
+  ])(
+    'pulo para frente morro acima, em rampa de %f px por coluna, avança mais de %i px',
+    (slope, min) => {
+      const [dx, dy] = uphill(slope, FORWARD, 1);
+      expect(dx).toBeGreaterThan(min);
+      expect(dy).toBeGreaterThan(0);
+    },
+  );
+
+  it('pulo para trás sobe até a rampa mais íngreme do mapa gerado (3 px por coluna)', () => {
+    const [dx, dy] = uphill(3, BACKWARD, -1);
+    expect(dx).toBeGreaterThan(20);
+    expect(dy).toBeGreaterThan(60);
+  });
 
   it('o pulo usa a direção depois de virar no mesmo passo', () => {
     const s = stepCharacter(

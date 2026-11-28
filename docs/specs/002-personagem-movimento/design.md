@@ -96,8 +96,8 @@ no máximo na linha 1280, e a água padrão começa na 1340. Outro teste confere
 | `STEP_HEIGHT` | 5 px | — | Maior que a inclinação máxima gerada (3 px/coluna): todo mapa gerado é andável |
 | `GRAVITY` | 0,2 px/passo² | 720 px/s² | — |
 | `MAX_FALL_SPEED` | 10 px/passo | 600 px/s | Limita o custo dos subpassos |
-| `JUMP_FORWARD` | vx 2, vy −3,5 | — | Sobe ~31 px (1,5 corpo), alcança ~70 px |
-| `JUMP_BACKWARD` | vx −0,8, vy −5,5 | — | Sobe ~76 px (3,8 corpos), alcança ~44 px para trás |
+| `JUMP_FORWARD` | vx 2, vy −3,5 | — | Sobe ~29 px (1,5 corpo), alcança ~69 px |
+| `JUMP_BACKWARD` | vx −0,8, vy −5,5 | — | Sobe ~73 px (3,6 corpos), alcança ~43 px para trás |
 | `FALL_DAMAGE_SPEED` | 6,5 px/passo | — | Quedas de até ~105 px não machucam; os dois pulos nunca machucam no mesmo nível |
 | `FALL_DAMAGE_PER_SPEED` | 10 | — | Dano de queda máximo de 35, na velocidade máxima |
 | `DEFAULT_MAX_HEALTH` | 100 | — | — |
@@ -211,12 +211,20 @@ máximo 1 px. Para cada pedaço:
    - a primeira posição livre sobe o degrau (R3.2);
    - nenhuma livre → para, como numa parede (R3.3).
 
-**Física no ar:** para cada eixo, primeiro x e depois y, percorre a velocidade em subpassos de no
-máximo 1 px:
-- **x bloqueado:** `vx = 0`, ou seja, bateu de lado (R4.5);
-- **y para cima bloqueado:** `vy = 0`, ou seja, bateu a cabeça (R4.4);
+**Física no ar:** o movimento do passo vira uma diagonal em **subpassos intercalados**. Com
+`N = ceil(max(|vx|, |vy|))`, cada subpasso move `dx = vx / N` e `dy = vy / N`, ou seja, no máximo
+1 px por eixo. Subindo (`vy < 0`), o y anda antes do x no subpasso, para o corpo desgrudar do chão
+antes de avançar sobre a rampa; caindo, o x anda antes. Depois de cada movimento, roda as checagens
+de morte.
+- **x bloqueado:** `vx = 0` e `dx = 0`, ou seja, bateu de lado (R4.5). O y continua;
+- **y para cima bloqueado:** `vy = 0` e `dy = 0`, ou seja, bateu a cabeça (R4.4). O x continua;
 - **y para baixo bloqueado:** pousa (R4.6). Guarda `impacto = vy`, zera `vx` e `vy`, marca
-  `grounded = true` e aplica o dano de queda.
+  `grounded = true` e aplica o dano de queda. O passo termina.
+
+Mover todo o x antes do y travava os pulos morro acima: no primeiro passo do voo, o personagem
+ainda está na altura do chão, e 1 px de lado já bate na rampa. Com a diagonal, o pulo para frente
+avança morro acima em rampas de até ~1,6 px por coluna, e o pulo para trás, até na inclinação máxima
+do mapa gerado (3 px por coluna).
 
 **Dano de queda (R6):**
 - `dano = Math.round((impacto - FALL_DAMAGE_SPEED) × FALL_DAMAGE_PER_SPEED)`, só quando
@@ -306,6 +314,7 @@ Na spec 005, o servidor ocupa o lugar do `FixedStepLoop` e o teclado vira mensag
 |---|---|---|
 | Velocidades em px/passo, sem `dt` (ADR-004) | px/s × `FIXED_DT` | Menos multiplicações com `1/60`, que não é exato em binário; números de balanceamento mais legíveis |
 | Subpassos de ≤ 1 px por eixo | Varredura contínua (*swept AABB*); passo inteiro + correção | Garante a R5.3 em qualquer velocidade com código simples; custo baixo (velocidade máxima 10) |
+| No ar, subpassos intercalados (diagonal), com o y primeiro ao subir | Todo o x e depois todo o y; eixos separados com o y inteiro primeiro ao subir; degrau no ar | Eixos separados zeravam o `vx` de qualquer pulo morro acima. A diagonal é uniforme no voo todo; o degrau no ar faria o personagem escalar paredes baixas no meio do pulo |
 | Caixa fixa 12x20 contra pixels | Colisão por pontos (pés, cabeça); forma arredondada | Simples, previsível e suficiente para andar e pular; a forma pode ficar mais fina depois |
 | Subida automática de degraus (5 px) | Limite por ângulo da rampa | Escolhido nos requisitos; 5 > 3 (inclinação gerada) torna todo mapa gerado andável |
 | Cair da borda com `vx = 0` | Manter a velocidade de andar | Queda previsível e reta, como no Worms; evita "pular" sem querer |

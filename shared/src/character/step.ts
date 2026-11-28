@@ -1,7 +1,10 @@
 import type { Terrain } from '../terrain/terrain.ts';
 import { waterY, type World } from '../world.ts';
 import type { CharacterState, DeathCause, Facing } from './character.ts';
-import { boxCollides, isSupported } from './collision.ts';
+import {
+  boxCollides as importedBoxCollides,
+  isSupported as importedIsSupported,
+} from './collision.ts';
 import {
   CHARACTER_WIDTH,
   FALL_DAMAGE_PER_SPEED,
@@ -32,7 +35,8 @@ export interface CharacterIntent {
 
 export const NO_INTENT: CharacterIntent = { walk: 0, jump: null, face: null };
 
-// Cópias locais: no Vitest, ler exportações de outro módulo em laços quentes custa caro.
+// Cópias locais (constantes e funções): no Vitest, ler exportações de outro módulo em laços
+// quentes passa por um getter e custa caro.
 const G = GRAVITY;
 const MAX_FALL = MAX_FALL_SPEED;
 const STEP = STEP_HEIGHT;
@@ -40,6 +44,8 @@ const WALK = WALK_SPEED;
 const DAMAGE_SPEED = FALL_DAMAGE_SPEED;
 const DAMAGE_PER_SPEED = FALL_DAMAGE_PER_SPEED;
 const HALF_W = CHARACTER_WIDTH / 2;
+const boxCollides = importedBoxCollides;
+const isSupported = importedIsSupported;
 
 /** Estado de trabalho de um passo: mutável só dentro de stepCharacter. */
 interface Body {
@@ -186,44 +192,48 @@ function findStepUp(terrain: Terrain, x: number, y: number): number | null {
 }
 
 /**
- * Física no ar: primeiro o eixo x, depois o y, cada um em subpassos de no máximo 1 px.
- * - x bloqueado: bateu de lado, vx = 0 (R4.5);
- * - y para cima bloqueado: bateu a cabeça, vy = 0 (R4.4);
- * - y para baixo bloqueado: pousa, zera vx e vy e fica no chão (R4.6).
+ * Física no ar: o movimento do passo vira uma diagonal em N = ceil(max(|vx|, |vy|)) subpassos
+ * iguais, cada um com dx = vx / N e depois dy = vy / N (no máximo 1 px por eixo). Mover todo o x
+ * antes do y travaria qualquer pulo morro acima, porque no início do voo o personagem ainda está
+ * na altura do chão.
+ * - x bloqueado: bateu de lado, vx = 0, e o y continua (R4.5);
+ * - y para cima bloqueado: bateu a cabeça, vy = 0, e o x continua (R4.4);
+ * - y para baixo bloqueado: pousa, zera vx e vy e fica no chão (R4.6); o passo termina.
  * Depois de cada subpasso, checa a morte na água e fora do mapa.
  */
 function moveInAir(body: Body, ctx: Ctx): void {
   const { terrain } = ctx;
-  // Eixo x.
-  let remaining = Math.abs(body.vx);
-  const dirX = body.vx < 0 ? -1 : 1;
-  while (remaining > 0) {
-    const d = Math.min(remaining, 1) * dirX;
-    if (boxCollides(terrain, body.x + d, body.y)) {
-      body.vx = 0;
-      break;
+  const n = Math.ceil(Math.max(Math.abs(body.vx), Math.abs(body.vy)));
+  let dx = body.vx / n;
+  let dy = body.vy / n;
+  for (let i = 0; i < n; i++) {
+    // Subindo, o y anda antes do x: o corpo desgruda do chão antes de avançar sobre a rampa.
+    if (dy < 0 && moveY()) return;
+    if (dx !== 0) {
+      if (boxCollides(terrain, body.x + dx, body.y)) {
+        body.vx = 0;
+        dx = 0;
+      } else {
+        body.x += dx;
+        if (checkDeath(body, ctx)) return;
+      }
     }
-    body.x += d;
-    if (checkDeath(body, ctx)) return;
-    remaining -= 1;
+    if (dy > 0 && moveY()) return;
   }
 
-  // Eixo y.
-  remaining = Math.abs(body.vy);
-  const dirY = body.vy < 0 ? -1 : 1;
-  while (remaining > 0) {
-    const d = Math.min(remaining, 1) * dirY;
-    if (boxCollides(terrain, body.x, body.y + d)) {
-      if (dirY < 0) {
-        body.vy = 0;
-      } else {
+  /** Um subpasso no eixo y. Devolve true se o passo terminou (pouso ou morte). */
+  function moveY(): boolean {
+    if (boxCollides(terrain, body.x, body.y + dy)) {
+      if (dy > 0) {
         land(body);
+        return true;
       }
-      break;
+      body.vy = 0;
+      dy = 0;
+      return false;
     }
-    body.y += d;
-    if (checkDeath(body, ctx)) return;
-    remaining -= 1;
+    body.y += dy;
+    return checkDeath(body, ctx);
   }
 }
 
