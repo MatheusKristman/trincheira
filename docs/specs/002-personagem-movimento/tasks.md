@@ -201,7 +201,7 @@
       - zoom e arrasto continuam funcionando.
   - Requisitos: R7.3
 
-- [ ] **T13. Personagem na cena de teste**
+- [x] **T13. Personagem na cena de teste**
   - O que fazer:
     - `client/src/character/CharacterView.ts`: corpo 12x20 com "olho" do lado do `facing`, cinza
       quando morto.
@@ -229,6 +229,19 @@
       - o HUD mostra ≥ 60 FPS com o personagem andando e pulando.
   - Requisitos: R9.1 (navegadores), R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, RNF (cliente não
     decide, 60 FPS)
+  - Verificado em 2026-11-28, no Chromium headless, com teclas e cliques por CDP (seed 20261127):
+    - C posiciona sob o cursor; andar sobe o morro; Enter e Backspace pulam (`no ar` no HUD);
+    - um poço de 5 explosões sob o personagem o derruba com dano (vida 100 → 65); cavar até a água
+      o mata (`morto (água)`, desenho cinza); andar para fora pela esquerda mata
+      (`morto (fora do mapa)`);
+    - C sobre um poço cavado até a água mostra o erro no HUD. Com o cursor sobre a água de uma
+      coluna que ainda tem chão acima dela, o personagem é posicionado nesse chão (R2.1: vale a
+      coluna, não o ponto do cursor);
+    - V mostra `ref. personagem 8204f6aa`, igual ao `CHARACTER_REFERENCE_HASH`, e a troca de mapa
+      remove o personagem;
+    - F centraliza no personagem, respeitando os limites da câmera.
+    - **Pendente na máquina do usuário:** Firefox (hash da V), paredes altas no navegador e os
+      60 FPS. O Chromium headless renderiza por software (26–40 FPS) e não serve para medir FPS.
 
 - [ ] **T14. Fechamento da spec**
   - O que fazer:

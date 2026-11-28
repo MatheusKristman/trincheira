@@ -6,13 +6,23 @@ import {
   MAP_HEIGHT,
   MAP_WIDTH,
   carveCircle,
+  characterHash,
   generateTerrain,
+  placeCharacter,
+  runCharacterReference,
   runReferenceScenario,
+  stepCharacter,
   terrainFromRgba,
   terrainHash,
+  type CharacterIntent,
+  type CharacterState,
+  type DeathCause,
   type Terrain,
   type World,
 } from '@trincheira/shared';
+import { CharacterView } from '../character/CharacterView.ts';
+import { createKeyboardIntent } from '../character/keyboardIntent.ts';
+import { FixedStepLoop } from '../sim/FixedStepLoop.ts';
 import { TerrainView } from '../terrain/TerrainView.ts';
 import { WaterView } from '../terrain/WaterView.ts';
 import { imagePixels } from '../terrain/imagePixels.ts';
@@ -32,8 +42,23 @@ const CLICK_EXPLOSION_RADIUS = 40;
 /** Intervalo de atualização do FPS no HUD, em ms (duas vezes por segundo). (R7.7) */
 const FPS_INTERVAL_MS = 500;
 
-const CONTROLS_HELP =
-  'clique: explosão · botão direito: mover · roda: zoom · N: novo mapa · I: imagem · V: referência';
+const CONTROLS_HELP = [
+  'clique: explosão · botão direito: mover · roda: zoom · N: novo mapa · I: imagem · V: referência',
+  'C: personagem sob o cursor · setas: andar · Enter/Backspace: pular · F: centralizar',
+];
+
+const DEATH_CAUSE_LABELS: Readonly<Record<DeathCause, string>> = {
+  fall: 'queda',
+  water: 'água',
+  'out-of-map': 'fora do mapa',
+};
+
+/** Estado do personagem para o HUD: no chão, no ar ou morto (causa). (R10.5) */
+function describeState(state: CharacterState): string {
+  if (!state.alive)
+    return `morto (${state.deathCause ? DEATH_CAUSE_LABELS[state.deathCause] : '?'})`;
+  return state.grounded ? 'no chão' : 'no ar';
+}
 
 /** Mapa de exemplo por imagem (gerado por tooling/make-sample-map.ts). (R7.6) */
 const SAMPLE_MAP_KEY = 'sample-map';
@@ -63,6 +88,15 @@ export class TerrainTestScene extends Phaser.Scene {
   /** Objetos do mundo desenhados por cima do terreno (água; depois, o personagem). */
   private overlay!: Phaser.GameObjects.Container;
   private water!: WaterView;
+  /** Personagem de teste: o estado vem só do shared; o cliente desenha e envia intenções. */
+  private character: CharacterState | null = null;
+  private characterView: CharacterView | null = null;
+  private characterHashText = '';
+  private characterError = '';
+  /** Hash do cenário de referência do personagem, mostrado depois da tecla V. (R9.1) */
+  private characterReferenceHash = '';
+  private keyboard!: { next(): CharacterIntent };
+  private loop!: FixedStepLoop;
   private hud!: Phaser.GameObjects.Text;
   private origin = '';
   private hash = '';
@@ -105,6 +139,9 @@ export class TerrainTestScene extends Phaser.Scene {
     world.ignore(this.hud);
     ui.ignore([this.view.root, this.overlay]);
 
+    this.keyboard = createKeyboardIntent(this);
+    this.loop = new FixedStepLoop(() => this.stepCharacterOnce());
+
     this.setupInput();
     this.time.addEvent({
       delay: FPS_INTERVAL_MS,
@@ -125,7 +162,60 @@ export class TerrainTestScene extends Phaser.Scene {
     this.view.reset(terrain);
     this.world = { terrain, waterLevel: DEFAULT_WATER_LEVEL };
     this.water.reset(this.world);
+    this.removeCharacter();
+    this.characterReferenceHash = '';
     this.updateHud();
+  }
+
+  /**
+   * A cada quadro: o tempo real vira passos fixos, e cada passo chama o stepCharacter do shared
+   * com a intenção do teclado (R9.2, R10.2, R10.3). O cliente só desenha o resultado.
+   */
+  update(_time: number, delta: number): void {
+    if (!this.character) return;
+    this.loop.advance(delta);
+    this.characterView?.update(this.character);
+    // O texto do HUD só é refeito quando o estado muda (refazer o texto a cada quadro custa caro).
+    const hash = characterHash(this.character);
+    if (hash !== this.characterHashText) {
+      this.characterHashText = hash;
+      this.updateHud();
+    }
+  }
+
+  private stepCharacterOnce(): void {
+    if (this.character) {
+      this.character = stepCharacter(this.character, this.keyboard.next(), this.world);
+    }
+  }
+
+  /** C: posiciona (ou reposiciona) o personagem na coluna sob o cursor. (R10.1, R2) */
+  private placeCharacterAtPointer(): void {
+    const pointer = this.input.activePointer;
+    const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    try {
+      this.character = placeCharacter(this.world, Math.floor(point.x));
+      this.characterError = '';
+    } catch (error) {
+      this.characterError = error instanceof Error ? error.message : String(error);
+      this.updateHud();
+      return;
+    }
+    // Começa do zero: sem sobra de tempo nem pulo pendente de antes.
+    this.loop.reset();
+    this.keyboard.next();
+    this.characterView ??= new CharacterView(this, this.overlay);
+    this.characterView.update(this.character);
+    this.characterHashText = characterHash(this.character);
+    this.updateHud();
+  }
+
+  private removeCharacter(): void {
+    this.character = null;
+    this.characterView?.destroy();
+    this.characterView = null;
+    this.characterHashText = '';
+    this.characterError = '';
   }
 
   private setupInput(): void {
@@ -165,6 +255,16 @@ export class TerrainTestScene extends Phaser.Scene {
     });
     this.input.keyboard?.on('keydown-V', () => {
       this.loadTerrain(runReferenceScenario(), 'referência');
+      // Cenário de referência do personagem: compare com CHARACTER_REFERENCE_HASH de
+      // shared/src/character/reference.test.ts, em cada navegador (R9.1).
+      this.characterReferenceHash = characterHash(runCharacterReference().final);
+      this.updateHud();
+    });
+
+    // C: personagem sob o cursor (R10.1). F: centraliza a câmera nele; o arrasto continua livre.
+    this.input.keyboard?.on('keydown-C', () => this.placeCharacterAtPointer());
+    this.input.keyboard?.on('keydown-F', () => {
+      if (this.character) this.cameras.main.centerOn(this.character.x, this.character.y - 10);
     });
 
     this.input.on(
@@ -206,11 +306,18 @@ export class TerrainTestScene extends Phaser.Scene {
   }
 
   private updateHud(): void {
-    this.hud.setText([
-      `mapa: ${this.origin}`,
-      `hash: ${this.hash}`,
-      `fps:  ${this.fps}`,
-      CONTROLS_HELP,
-    ]);
+    const lines = [`mapa: ${this.origin}`, `hash: ${this.hash}`, `fps:  ${this.fps}`];
+    if (this.character) {
+      const c = this.character;
+      lines.push(
+        `personagem: vida ${c.health}/${c.params.maxHealth} · ${describeState(c)} · ` +
+          `hash ${this.characterHashText}`,
+      );
+    } else {
+      lines.push('personagem: nenhum (C sobre o mapa)');
+    }
+    if (this.characterError) lines.push(`erro: ${this.characterError}`);
+    if (this.characterReferenceHash) lines.push(`ref. personagem ${this.characterReferenceHash}`);
+    this.hud.setText([...lines, ...CONTROLS_HELP]);
   }
 }
