@@ -102,7 +102,7 @@
     - `npm run lint` passa, sem reclamar do `.bench.ts`.
   - Requisitos: R5.1 (Node), R5.3, RNF (< 1 ms)
 
-- [ ] **T7. Renderização do terreno e cena de teste mínima**
+- [x] **T7. Renderização do terreno e cena de teste mínima**
   - O que fazer:
     - `client/src/terrain/palette.ts` (preenchimento com padrão por hash inteiro, grama, gradiente do
       céu).

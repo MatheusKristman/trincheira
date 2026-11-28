@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, TICK_RATE, createRng } from '@trincheira/shared';
+import { TERRAIN_TEST_SCENE } from './TerrainTestScene.ts';
 
 /**
  * Cena de prova da fundação: mostra valores vindos de @trincheira/shared.
@@ -12,6 +13,22 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Modo de desenvolvimento: ?scene=terrain abre a cena de teste do terreno (spec 001, R7.1).
+    if (import.meta.env.DEV) {
+      const requested = new URLSearchParams(window.location.search).get('scene');
+      if (requested === 'terrain') {
+        this.scene.start(TERRAIN_TEST_SCENE);
+        return;
+      }
+      this.add
+        .text(GAME_WIDTH / 2, GAME_HEIGHT - 40, '?scene=terrain: teste de terreno', {
+          fontFamily: 'monospace',
+          fontSize: '18px',
+          color: '#8fa9b5',
+        })
+        .setOrigin(0.5);
+    }
+
     const rngSample = createRng(42).next();
     const lines = [
       'Trincheira',
