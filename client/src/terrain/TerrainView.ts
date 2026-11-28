@@ -17,6 +17,19 @@ interface Chunk {
 let nextViewId = 0;
 
 /**
+ * Envia o canvas do bloco à GPU. O refresh() do Phaser redefine o filtro pela config global
+ * (LINEAR) e, em texturas de lado potência de 2 como os blocos, liga REPEAT nas bordas: juntos,
+ * borram a grama e criam linhas nas divisas entre blocos (a borda amostra o lado oposto).
+ * Por isso filtro e bordas são reaplicados a cada envio.
+ */
+function uploadChunk(texture: Phaser.Textures.CanvasTexture): void {
+  texture.refresh();
+  texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  const clamp = Phaser.Textures.WrapMode.CLAMP_TO_EDGE;
+  texture.source[0]?.setWrap(clamp, clamp);
+}
+
+/**
  * Desenha o terreno do shared em blocos de CanvasTexture (R6). Só apresentação: nunca altera o
  * terreno. A máscara de grama é calculada no reset, a partir do terreno inicial, para que as
  * bordas abertas por explosões apareçam sem grama (R6.3).
@@ -115,7 +128,6 @@ export class TerrainView {
         const key = `terrain-chunk-${this.id}-${x}-${y}`;
         const texture = this.scene.textures.createCanvas(key, w, h);
         if (!texture) throw new Error(`não foi possível criar a textura ${key}`);
-        texture.setFilter(Phaser.Textures.FilterMode.NEAREST); // pixels nítidos no zoom
         const image = this.scene.add.image(x, y, key).setOrigin(0);
         this.root.add(image);
         this.chunks.push({ x, y, width: w, height: h, texture, image });
@@ -143,7 +155,7 @@ export class TerrainView {
       }
     }
     ctx.putImageData(imageData, rx, ry);
-    chunk.texture.refresh();
+    uploadChunk(chunk.texture);
   }
 
   private destroyChildren(): void {

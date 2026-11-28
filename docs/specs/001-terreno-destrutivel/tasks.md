@@ -120,7 +120,7 @@
       - sem `?scene=terrain`, a `BootScene` continua como antes, mostrando a dica.
   - Requisitos: R6.1, R6.4, R7.1, R7.7 (seed e hash)
 
-- [ ] **T8. Explosão por clique e câmera**
+- [x] **T8. Explosão por clique e câmera**
   - O que fazer: na `TerrainTestScene`:
     - clique esquerdo → `getWorldPoint` → `carveCircle(…, 40)` → `view.redrawRect` → hash no HUD;
     - arrasto com o botão direito com `camera.setBounds` e menu de contexto desativado;

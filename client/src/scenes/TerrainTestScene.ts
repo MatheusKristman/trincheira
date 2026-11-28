@@ -4,6 +4,7 @@ import {
   GAME_WIDTH,
   MAP_HEIGHT,
   MAP_WIDTH,
+  carveCircle,
   generateTerrain,
   terrainHash,
   type Terrain,
@@ -14,6 +15,13 @@ export const TERRAIN_TEST_SCENE = 'terrain-test';
 
 /** Zoom que mostra o mapa inteiro (o mapa tem a mesma proporção da tela). */
 const MIN_ZOOM = Math.min(GAME_WIDTH / MAP_WIDTH, GAME_HEIGHT / MAP_HEIGHT);
+
+/** Zoom máximo da câmera. (R7.4) */
+const MAX_ZOOM = 2;
+/** Fator de zoom por passo da roda do mouse. */
+const ZOOM_STEP = 1.1;
+/** Raio da explosão do clique. (R7.2) */
+const CLICK_EXPLOSION_RADIUS = 40;
 
 /** Seed vinda de ?seed=N, ou sorteada (o cliente pode sortear: a seed só escolhe o mapa). */
 function initialSeed(): number {
@@ -32,6 +40,7 @@ export class TerrainTestScene extends Phaser.Scene {
   private view!: TerrainView;
   private hud!: Phaser.GameObjects.Text;
   private origin = '';
+  private dragFrom: { x: number; y: number } | null = null;
 
   constructor() {
     super(TERRAIN_TEST_SCENE);
@@ -61,7 +70,70 @@ export class TerrainTestScene extends Phaser.Scene {
     world.ignore(this.hud);
     ui.ignore(this.view.root);
 
+    this.setupInput();
     this.updateHud();
+  }
+
+  private setupInput(): void {
+    this.input.mouse?.disableContextMenu();
+
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.rightButtonDown()) {
+        this.dragFrom = { x: pointer.x, y: pointer.y };
+      } else if (pointer.leftButtonDown()) {
+        this.explodeAt(pointer);
+      }
+    });
+
+    // Arrasto com o botão direito: move a câmera; os limites vêm de setBounds. (R7.3)
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (!this.dragFrom || !pointer.rightButtonDown()) return;
+      const camera = this.cameras.main;
+      camera.scrollX -= (pointer.x - this.dragFrom.x) / camera.zoom;
+      camera.scrollY -= (pointer.y - this.dragFrom.y) / camera.zoom;
+      this.dragFrom = { x: pointer.x, y: pointer.y };
+    });
+    const stopDrag = () => {
+      this.dragFrom = null;
+    };
+    this.input.on('pointerup', stopDrag);
+    this.input.on('pointerupoutside', stopDrag);
+
+    this.input.on(
+      'wheel',
+      (pointer: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
+        if (dy === 0) return;
+        this.zoomAt(pointer.x, pointer.y, dy > 0 ? 1 / ZOOM_STEP : ZOOM_STEP);
+      },
+    );
+  }
+
+  /** Explosão de raio 40 no ponto do mapa sob o cursor, com a câmera atual. (R7.2, R6.2) */
+  private explodeAt(pointer: Phaser.Input.Pointer): void {
+    const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const rect = carveCircle(this.terrain, point.x, point.y, CLICK_EXPLOSION_RADIUS);
+    if (!rect) return; // nada mudou (céu ou área já vazia): hash e desenho continuam iguais
+    this.view.redrawRect(rect);
+    this.updateHud();
+  }
+
+  /**
+   * Zoom centrado no cursor, limitado a [MIN_ZOOM, MAX_ZOOM]. (R7.4)
+   * A matriz da câmera só é atualizada na renderização, então o scroll novo é calculado pela
+   * transformação da câmera (origem no centro): tela = (mundo - scroll - meio) * zoom + meio.
+   */
+  private zoomAt(screenX: number, screenY: number, factor: number): void {
+    const camera = this.cameras.main;
+    const oldZoom = camera.zoom;
+    const newZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, oldZoom * factor));
+    if (newZoom === oldZoom) return;
+    const halfW = camera.width / 2;
+    const halfH = camera.height / 2;
+    const worldX = (screenX - halfW) / oldZoom + halfW + camera.scrollX;
+    const worldY = (screenY - halfH) / oldZoom + halfH + camera.scrollY;
+    camera.setZoom(newZoom);
+    camera.scrollX = worldX - (screenX - halfW) / newZoom - halfW;
+    camera.scrollY = worldY - (screenY - halfH) / newZoom - halfH;
   }
 
   private updateHud(): void {
