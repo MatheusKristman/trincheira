@@ -124,7 +124,7 @@
     - `npm run lint` passa.
   - Requisitos: R4.1, R4.2, R4.3
 
-- [ ] **T8. Dano de queda**
+- [x] **T8. Dano de queda**
   - O que fazer:
     - No pouso de `stepCharacter`: dano de queda com `FALL_DAMAGE_SPEED` e
       `FALL_DAMAGE_PER_SPEED`, `Math.round`, vida mínima 0 e morte com causa `fall`.

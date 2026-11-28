@@ -385,3 +385,59 @@ describe('stepCharacter: pulos (R4.1, R4.2, R4.3)', () => {
     }
   });
 });
+
+describe('stepCharacter: dano de queda (R6)', () => {
+  /**
+   * Personagem no ar com os pés em 30,9, logo acima do chão plano (linha 30), e velocidade vy0:
+   * pousa neste passo, com impacto
+   * min(vy0 + GRAVITY, MAX_FALL_SPEED).
+   */
+  function landWith(vy0: number, health = 100): CharacterState {
+    const s = stepCharacter(character({ y: 30.9, vy: vy0, health }), NO_INTENT, flat);
+    expect(s.grounded).toBe(true);
+    return s;
+  }
+
+  it('impacto igual ao limite não causa dano (R6.2)', () => {
+    expect(6.3 + GRAVITY).toBe(6.5); // impacto exatamente no limite
+    expect(landWith(6.3).health).toBe(100);
+  });
+
+  it('impacto abaixo do limite não causa dano (R6.2)', () => {
+    expect(landWith(0).health).toBe(100);
+    expect(landWith(5).health).toBe(100);
+  });
+
+  it('acima do limite, tira o excesso × FALL_DAMAGE_PER_SPEED, arredondado (R6.1, R6.4)', () => {
+    expect(landWith(7.3).health).toBe(90); // impacto 7,5: (1,0 × 10) = 10
+    expect(landWith(8.8).health).toBe(75); // impacto 9: 25
+    expect(landWith(6.4).health).toBe(99); // impacto 6,6000000000000005: 1,0000000000000053 → 1
+    expect(landWith(6.35).health).toBe(100); // impacto 6,55: 0,4999… → 0
+  });
+
+  it('queda na velocidade máxima tira 35 (R6.1)', () => {
+    expect(landWith(MAX_FALL_SPEED).health).toBe(65);
+    // Queda longa de verdade, a partir do repouso.
+    const tall = world(30, 600, (_, y) => y >= 590);
+    let s = character({ y: 25 });
+    for (let i = 0; i < 200 && !s.grounded; i++) s = stepCharacter(s, NO_INTENT, tall);
+    expect(s).toMatchObject({ grounded: true, y: 590, health: 65, alive: true });
+  });
+
+  it('com vida baixa, a vida vai a 0 e o personagem morre com causa "fall" (R6.3, R6.4)', () => {
+    const dead = landWith(MAX_FALL_SPEED, 20);
+    expect(dead).toMatchObject({ health: 0, alive: false, deathCause: 'fall', grounded: true });
+    const exact = landWith(MAX_FALL_SPEED, 35);
+    expect(exact).toMatchObject({ health: 0, alive: false, deathCause: 'fall' });
+    // Depois de morto, nada mais muda.
+    expect(stepCharacter(dead, { walk: 1, jump: 'forward', face: null }, flat)).toBe(dead);
+  });
+
+  it('vida acima do dano sobrevive', () => {
+    expect(landWith(MAX_FALL_SPEED, 36)).toMatchObject({
+      health: 1,
+      alive: true,
+      deathCause: null,
+    });
+  });
+});

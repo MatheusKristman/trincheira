@@ -1,8 +1,10 @@
 import type { Terrain } from '../terrain/terrain.ts';
 import type { World } from '../world.ts';
-import type { CharacterState, Facing } from './character.ts';
+import type { CharacterState, DeathCause, Facing } from './character.ts';
 import { boxCollides, isSupported } from './collision.ts';
 import {
+  FALL_DAMAGE_PER_SPEED,
+  FALL_DAMAGE_SPEED,
   GRAVITY,
   JUMP_BACKWARD,
   JUMP_FORWARD,
@@ -34,6 +36,8 @@ const G = GRAVITY;
 const MAX_FALL = MAX_FALL_SPEED;
 const STEP = STEP_HEIGHT;
 const WALK = WALK_SPEED;
+const DAMAGE_SPEED = FALL_DAMAGE_SPEED;
+const DAMAGE_PER_SPEED = FALL_DAMAGE_PER_SPEED;
 
 /** Estado de trabalho de um passo: mutável só dentro de stepCharacter. */
 interface Body {
@@ -43,6 +47,9 @@ interface Body {
   vy: number;
   facing: Facing;
   grounded: boolean;
+  health: number;
+  alive: boolean;
+  deathCause: DeathCause | null;
 }
 
 /** Avança um passo fixo. Função pura: não altera `state` e devolve um novo estado. */
@@ -61,6 +68,9 @@ export function stepCharacter(
     vy: state.vy,
     facing: state.facing,
     grounded: state.grounded,
+    health: state.health,
+    alive: state.alive,
+    deathCause: state.deathCause,
   };
 
   // 2. Chão destruído: sem apoio, passa a cair já neste passo. (R5.2)
@@ -182,13 +192,30 @@ function moveInAir(body: Body, terrain: Terrain): void {
 }
 
 /**
- * Pouso: zera a velocidade e marca o chão. (R4.6)
+ * Pouso: zera a velocidade, marca o chão e aplica o dano de queda. (R4.6, R6)
  * Os pés vão para floor(y): o corpo continua nas mesmas linhas de pixels, e o estado no chão
- * fica com y inteiro. O dano de queda entra aqui na T8.
+ * fica com y inteiro.
  */
 function land(body: Body): void {
+  const impact = body.vy;
   body.y = Math.floor(body.y);
   body.vx = 0;
   body.vy = 0;
   body.grounded = true;
+  applyFallDamage(body, impact);
+}
+
+/**
+ * Dano de queda: proporcional ao excesso de velocidade de impacto sobre FALL_DAMAGE_SPEED,
+ * arredondado para inteiro (R6.1, R6.4). Até o limite, nenhum dano (R6.2). Vida 0 mata, com a
+ * causa "fall" (R6.3), e a vida nunca fica negativa (R6.4).
+ */
+function applyFallDamage(body: Body, impact: number): void {
+  if (impact <= DAMAGE_SPEED) return;
+  const damage = Math.round((impact - DAMAGE_SPEED) * DAMAGE_PER_SPEED);
+  body.health = Math.max(0, body.health - damage);
+  if (body.health === 0) {
+    body.alive = false;
+    body.deathCause = 'fall';
+  }
 }
