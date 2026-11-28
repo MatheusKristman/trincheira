@@ -1,9 +1,9 @@
 # Design: Personagem e movimento
 
 **Spec:** 002-personagem-movimento
-**Status:** Em revisão
+**Status:** Aprovado
 **Requisitos:** ./requirements.md
-**ADRs relacionados:** ADR-002 (shared como fonte), ADR-003 (matemática determinística), ADR-004 (simulação em passos fixos com intenções, proposto nesta spec)
+**ADRs relacionados:** ADR-002 (shared como fonte), ADR-003 (matemática determinística), ADR-004 (simulação em passos fixos com intenções, aceito nesta spec)
 
 ## Visão geral
 
@@ -274,6 +274,9 @@ export class WaterView {
   sumiu.
 - **HUD (R10.5):** vida, estado (`no chão`, `no ar` ou `morto (água)`) e `characterHash`.
 - **Troca de mapa (N, I, V):** recria a água e remove o personagem.
+- **Referência do personagem na tecla V (R9.1 nos navegadores):** além do cenário de terreno da spec
+  001, a V roda `runCharacterReference()` e mostra no HUD o hash do estado final (`ref. personagem
+  <hash>`). Ele deve ser igual ao congelado em `reference.test.ts`, no Chrome e no Firefox.
 
 ## Fluxo de dados
 
@@ -351,6 +354,8 @@ Na spec 005, o servidor ocupa o lugar do `FixedStepLoop` e o teclado vira mensag
 - **Crateras:** explodir sob o personagem o faz cair; cair num buraco fundo causa dano no HUD; cavar
   até a água e cair nela mata.
 - **Bordas:** sair pela lateral mata.
+- **Determinismo:** a tecla V mostra o hash da referência do personagem igual ao do
+  `reference.test.ts`, no Chrome e no Firefox (R9.1).
 - **Câmera:** F centraliza no personagem.
 - **Desempenho:** 60 FPS com o personagem em movimento (na máquina do usuário).
 
@@ -371,7 +376,7 @@ Na spec 005, o servidor ocupa o lugar do `FixedStepLoop` e o teclado vira mensag
 | R7.3 | `WaterView` |
 | R7.4 | `DEFAULT_MIN_THICKNESS > DEFAULT_WATER_LEVEL` + teste em 50 seeds |
 | R8.1–R8.3 | checagem de bordas por subpasso; sem checagem acima do topo; morto devolve o mesmo estado |
-| R9.1, R9.2 | `stepCharacter` puro, só aritmética exata (ADR-003), passos fixos (ADR-004) |
+| R9.1, R9.2 | `stepCharacter` puro, só aritmética exata (ADR-003), passos fixos (ADR-004); hash da referência na tecla V (navegadores) |
 | R9.3 | `character/reference.ts` + `reference.test.ts` |
 | R10.1–R10.6 | `TerrainTestScene` + `keyboardIntent` + `FixedStepLoop` + `CharacterView` + `WaterView` |
 | RNF lógica no shared, cliente não decide | `stepCharacter` em `shared/`; o cliente só gera intenções e desenha |

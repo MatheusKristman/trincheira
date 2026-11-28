@@ -1,6 +1,6 @@
 # ADR-004: Simulação em passos fixos dirigida por intenções
 
-**Status:** Proposto
+**Status:** Aceito
 **Data:** 2026-11-27
 **Spec de origem:** 002-personagem-movimento
 
