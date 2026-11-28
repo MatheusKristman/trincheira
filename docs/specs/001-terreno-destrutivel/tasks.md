@@ -137,7 +137,7 @@
       - o ponto sob o cursor fica parado durante o zoom.
   - Requisitos: R6.2, R6.3, R7.2, R7.3, R7.4
 
-- [ ] **T9. Troca de mapa, cenário de referência e FPS**
+- [x] **T9. Troca de mapa, cenário de referência e FPS**
   - O que fazer: na `TerrainTestScene`:
     - tecla N (nova seed);
     - tecla V (`runReferenceScenario`);
@@ -151,6 +151,11 @@
       - clicando uma vez por segundo no mapa completo, o HUD mostra ≥ 60 FPS no notebook de
         referência (GPU integrada).
   - Requisitos: R5.1 (navegadores), R7.5, R7.7, RNF (60 FPS, Node + navegador)
+  - Verificado em 2026-11-27, no Chromium headless: V mostra `6ec8dcde`, igual ao hash de
+    referência; N troca a seed e o relevo.
+  - Verificado pelo usuário, na máquina dele: o hash de V no Firefox é `6ec8dcde` e a cena mantém
+    60 FPS clicando uma vez por segundo. O Chromium headless renderiza por software e não serve para
+    medir FPS.
 
 - [ ] **T10. Mapa de exemplo por imagem**
   - O que fazer:

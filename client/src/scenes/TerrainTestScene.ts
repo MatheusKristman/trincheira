@@ -6,6 +6,7 @@ import {
   MAP_WIDTH,
   carveCircle,
   generateTerrain,
+  runReferenceScenario,
   terrainHash,
   type Terrain,
 } from '@trincheira/shared';
@@ -23,12 +24,22 @@ const ZOOM_STEP = 1.1;
 /** Raio da explosão do clique. (R7.2) */
 const CLICK_EXPLOSION_RADIUS = 40;
 
-/** Seed vinda de ?seed=N, ou sorteada (o cliente pode sortear: a seed só escolhe o mapa). */
+/** Intervalo de atualização do FPS no HUD, em ms (duas vezes por segundo). (R7.7) */
+const FPS_INTERVAL_MS = 500;
+
+const CONTROLS_HELP =
+  'clique: explosão · botão direito: mover · roda: zoom · N: novo mapa · V: referência';
+
+/** Seed sorteada no cliente: aqui ela só escolhe o mapa, não decide resultado de jogo. */
+function randomSeed(): number {
+  return Math.floor(Math.random() * 2 ** 31);
+}
+
+/** Seed vinda de ?seed=N, ou sorteada. */
 function initialSeed(): number {
   const param = new URLSearchParams(window.location.search).get('seed');
   const parsed = param === null ? Number.NaN : Number(param);
-  if (Number.isInteger(parsed)) return parsed;
-  return Math.floor(Math.random() * 2 ** 31);
+  return Number.isInteger(parsed) ? parsed : randomSeed();
 }
 
 /**
@@ -40,6 +51,8 @@ export class TerrainTestScene extends Phaser.Scene {
   private view!: TerrainView;
   private hud!: Phaser.GameObjects.Text;
   private origin = '';
+  private hash = '';
+  private fps = 0;
   private dragFrom: { x: number; y: number } | null = null;
 
   constructor() {
@@ -50,6 +63,7 @@ export class TerrainTestScene extends Phaser.Scene {
     const seed = initialSeed();
     this.terrain = generateTerrain({ seed });
     this.origin = `seed ${seed}`;
+    this.hash = terrainHash(this.terrain);
     this.view = new TerrainView(this, this.terrain);
 
     const world = this.cameras.main;
@@ -71,6 +85,23 @@ export class TerrainTestScene extends Phaser.Scene {
     ui.ignore(this.view.root);
 
     this.setupInput();
+    this.time.addEvent({
+      delay: FPS_INTERVAL_MS,
+      loop: true,
+      callback: () => {
+        this.fps = Math.round(this.game.loop.actualFps);
+        this.updateHud();
+      },
+    });
+    this.updateHud();
+  }
+
+  /** Troca o mapa inteiro (novo terreno), mantendo a câmera. (R7.5, R5.1) */
+  private loadTerrain(terrain: Terrain, origin: string): void {
+    this.terrain = terrain;
+    this.origin = origin;
+    this.hash = terrainHash(terrain);
+    this.view.reset(terrain);
     this.updateHud();
   }
 
@@ -99,6 +130,16 @@ export class TerrainTestScene extends Phaser.Scene {
     this.input.on('pointerup', stopDrag);
     this.input.on('pointerupoutside', stopDrag);
 
+    // N: novo mapa com seed sorteada (R7.5). V: cenário de referência, para comparar o hash
+    // entre navegadores com REFERENCE_SCENARIO_HASH de shared/src/terrain/reference.test.ts (R5.1).
+    this.input.keyboard?.on('keydown-N', () => {
+      const seed = randomSeed();
+      this.loadTerrain(generateTerrain({ seed }), `seed ${seed}`);
+    });
+    this.input.keyboard?.on('keydown-V', () => {
+      this.loadTerrain(runReferenceScenario(), 'referência');
+    });
+
     this.input.on(
       'wheel',
       (pointer: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
@@ -114,6 +155,7 @@ export class TerrainTestScene extends Phaser.Scene {
     const rect = carveCircle(this.terrain, point.x, point.y, CLICK_EXPLOSION_RADIUS);
     if (!rect) return; // nada mudou (céu ou área já vazia): hash e desenho continuam iguais
     this.view.redrawRect(rect);
+    this.hash = terrainHash(this.terrain); // só quando o terreno muda: custa alguns ms
     this.updateHud();
   }
 
@@ -137,6 +179,11 @@ export class TerrainTestScene extends Phaser.Scene {
   }
 
   private updateHud(): void {
-    this.hud.setText([`mapa: ${this.origin}`, `hash: ${terrainHash(this.terrain)}`]);
+    this.hud.setText([
+      `mapa: ${this.origin}`,
+      `hash: ${this.hash}`,
+      `fps:  ${this.fps}`,
+      CONTROLS_HELP,
+    ]);
   }
 }
