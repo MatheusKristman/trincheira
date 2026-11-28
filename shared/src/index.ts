@@ -13,3 +13,5 @@ export type { Rect, Terrain } from './terrain/terrain.ts';
 export { carveCircle } from './terrain/carve.ts';
 export { generateSurface, generateTerrain } from './terrain/generate.ts';
 export type { TerrainGenOptions } from './terrain/generate.ts';
+export { SOLID_ALPHA_THRESHOLD, terrainFromRgba } from './terrain/fromRgba.ts';
+export type { RgbaImage } from './terrain/fromRgba.ts';

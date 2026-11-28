@@ -76,7 +76,7 @@
     - opções customizadas (mapa pequeno e outra margem) respeitadas.
   - Requisitos: R2.1, R2.2, R2.3, R2.4, R2.5, R2.6
 
-- [ ] **T5. Terreno a partir de imagem RGBA**
+- [x] **T5. Terreno a partir de imagem RGBA**
   - O que fazer:
     - `shared/src/terrain/fromRgba.ts`: `RgbaImage` e `terrainFromRgba` com tamanho esperado padrão
       2560x1440 e mensagem de erro com o tamanho esperado e o recebido.
