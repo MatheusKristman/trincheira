@@ -317,3 +317,71 @@ describe('stepCharacter: chão destruído (R5.2)', () => {
     expect(end?.y).toBeGreaterThan(40);
   });
 });
+
+describe('stepCharacter: pulos (R4.1, R4.2, R4.3)', () => {
+  const field = world(400, 200, (_, y) => y >= 150);
+  const FORWARD: CharacterIntent = { walk: 0, jump: 'forward', face: null };
+  const BACKWARD: CharacterIntent = { walk: 0, jump: 'backward', face: null };
+
+  /** Pula a partir de x = 200 e simula até pousar, com `during` como intenção no voo. */
+  function jump(
+    intent: CharacterIntent,
+    facing: 1 | -1,
+    during: CharacterIntent = NO_INTENT,
+  ): { apex: number; end: CharacterState; steps: number } {
+    let s = stepCharacter(placeCharacter(field, 200, {}, facing), intent, field);
+    expect(s.grounded).toBe(false);
+    let minY = s.y;
+    let steps = 1;
+    while (!s.grounded && steps < 500) {
+      s = stepCharacter(s, during, field);
+      minY = Math.min(minY, s.y);
+      steps++;
+    }
+    return { apex: 150 - minY, end: s, steps };
+  }
+
+  for (const facing of [1, -1] as const) {
+    it(`pulo para frente, virado para ${facing}: sobe ~29 px e alcança 70 px`, () => {
+      const { apex, end, steps } = jump(FORWARD, facing);
+      expect(apex).toBeCloseTo(28.9, 9);
+      expect(end.x).toBe(200 + 70 * facing);
+      expect(end).toMatchObject({ y: 150, grounded: true, vx: 0, vy: 0, facing, health: 100 });
+      expect(steps).toBe(36);
+    });
+
+    it(`pulo para trás, virado para ${facing}: sobe ~73 px e alcança 44 px para trás`, () => {
+      const { apex, end, steps } = jump(BACKWARD, facing);
+      expect(apex).toBeCloseTo(72.9, 9);
+      expect(end.x).toBeCloseTo(200 - 44 * facing, 9);
+      // O pulo para trás não vira o personagem.
+      expect(end).toMatchObject({ y: 150, grounded: true, vx: 0, vy: 0, facing, health: 100 });
+      expect(steps).toBe(56);
+    });
+  }
+
+  it('o pulo usa a direção depois de virar no mesmo passo', () => {
+    const s = stepCharacter(
+      placeCharacter(field, 200, {}, 1),
+      { walk: 0, jump: 'forward', face: -1 },
+      field,
+    );
+    expect(s).toMatchObject({ facing: -1, vx: -2, vy: -3.5, grounded: false });
+  });
+
+  it('o pulo tem prioridade sobre andar no mesmo passo', () => {
+    const s = stepCharacter(
+      placeCharacter(field, 200, {}, 1),
+      { walk: -1, jump: 'backward', face: null },
+      field,
+    );
+    expect(s).toMatchObject({ x: 200, facing: 1, vx: -0.8, vy: -5.5, grounded: false });
+  });
+
+  it('um segundo pulo durante o voo é ignorado', () => {
+    for (const again of [FORWARD, BACKWARD]) {
+      expect(jump(FORWARD, 1, again)).toEqual(jump(FORWARD, 1));
+      expect(jump(BACKWARD, -1, again)).toEqual(jump(BACKWARD, -1));
+    }
+  });
+});

@@ -109,7 +109,7 @@
     - `npm run lint` passa.
   - Requisitos: R3.1, R3.2, R3.3, R3.4, R5.2, R5.3
 
-- [ ] **T7. Pulos para frente e para trás**
+- [x] **T7. Pulos para frente e para trás**
   - O que fazer:
     - Em `stepCharacter`: pulo para frente e para trás com `JUMP_FORWARD`/`JUMP_BACKWARD`,
       relativos ao `facing`; o pulo para trás não vira o personagem.

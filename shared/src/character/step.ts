@@ -2,7 +2,14 @@ import type { Terrain } from '../terrain/terrain.ts';
 import type { World } from '../world.ts';
 import type { CharacterState, Facing } from './character.ts';
 import { boxCollides, isSupported } from './collision.ts';
-import { GRAVITY, MAX_FALL_SPEED, STEP_HEIGHT, WALK_SPEED } from './constants.ts';
+import {
+  GRAVITY,
+  JUMP_BACKWARD,
+  JUMP_FORWARD,
+  MAX_FALL_SPEED,
+  STEP_HEIGHT,
+  WALK_SPEED,
+} from './constants.ts';
 
 /**
  * Passo de simulação do personagem: função pura chamada uma vez por passo fixo de 1/60 s.
@@ -63,14 +70,21 @@ export function stepCharacter(
   }
 
   if (body.grounded) {
-    // 3. No chão: virar (R3.6) e andar (R3.1). O pulo vem na T7.
+    // 3. No chão: virar (R3.6), pular (R4.1, R4.2) ou andar (R3.1).
     if (intent.face !== null) body.facing = intent.face;
-    if (intent.walk !== 0) {
+    if (intent.jump !== null) {
+      // O sentido do pulo é relativo à direção; o pulo para trás não vira o personagem.
+      const jump = intent.jump === 'forward' ? JUMP_FORWARD : JUMP_BACKWARD;
+      body.vx = jump.vx * body.facing;
+      body.vy = jump.vy;
+      body.grounded = false;
+    } else if (intent.walk !== 0) {
       body.facing = intent.walk;
       walk(body, world.terrain, intent.walk, WALK * state.params.walkSpeedMultiplier);
     }
   } else {
-    // 4. No ar: intenções ignoradas (R3.5, R4.3); gravidade até a velocidade máxima. (R5.1)
+    // 4. No ar: intenções ignoradas (R3.5, R4.3); gravidade até a velocidade máxima (R5.1).
+    //    Depois de um pulo ou de sair da borda, a física do ar começa no passo seguinte.
     body.vy = Math.min(body.vy + G, MAX_FALL);
     moveInAir(body, world.terrain);
   }
