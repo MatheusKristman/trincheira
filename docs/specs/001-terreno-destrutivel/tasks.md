@@ -59,10 +59,10 @@
     - `null` em área já vazia e na segunda explosão no mesmo ponto.
   - Requisitos: R4.1, R4.2, R4.3, R4.4, R4.5, R4.6
 
-- [ ] **T4. Geração procedural por seed**
+- [x] **T4. Geração procedural por seed**
   - O que fazer:
     - `shared/src/terrain/generate.ts`: `TerrainGenOptions`, `generateSurface` (value noise com 5
-      oitavas, smoothstep, normalização e clamp de inclinação em duas passadas) e `generateTerrain`.
+      oitavas, smoothstep, normalização e clamp de inclinação) e `generateTerrain`.
       Seguir a ordem de sorteios do design.
     - `generate.test.ts`.
   - Verificação: `npm test` passa, cobrindo:

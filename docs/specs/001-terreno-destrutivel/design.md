@@ -158,11 +158,13 @@ export function generateTerrain(options: TerrainGenOptions): Terrain;
    - `valor = a[i] + (a[i + 1] - a[i]) * s`, multiplicado pela amplitude.
 4. Normaliza a soma, de `[-somaAmp, somaAmp]`, para `[skyMargin, height - minThickness]` e aplica
    `Math.floor`.
-5. Limita a inclinação: uma passada da esquerda para a direita e outra da direita para a esquerda,
-   ambas com `surface[x] = clamp(surface[x], vizinho - maxSlope, vizinho + maxSlope)`.
+5. Limita a inclinação numa passada da esquerda para a direita:
+   `surface[x] = clamp(surface[x], surface[x-1] - maxSlope, surface[x-1] + maxSlope)`.
 
-   Depois das duas passadas, toda diferença entre vizinhos fica ≤ `maxSlope`. O clamp só aproxima
-   valores do vizinho, então a faixa `[skyMargin, height - minThickness]` continua respeitada.
+   Isso já garante a diferença ≤ `maxSlope` entre todos os vizinhos. O design previa uma segunda
+   passada da direita para a esquerda, mas ela nunca altera nada e foi removida na T4. O clamp só
+   aproxima valores do vizinho, então a faixa `[skyMargin, height - minThickness]` continua
+   respeitada.
 6. Preenche `cells` de `surface[x]` até `height - 1`.
 
 Os valores padrão (3 px de inclinação, 160 px de espessura) são provisórios. A spec 002 pode
@@ -313,7 +315,7 @@ Mapa por imagem: a tecla I carrega o `sample-map.png` no loader do Phaser. Depoi
 | Terreno como dado simples + funções puras | Classe `TerrainMask` (design anterior) | Segue o `CLAUDE.md` (funções puras e dados simples); fácil de serializar e enviar na 005 |
 | `Uint8Array`, 1 byte por pixel (3,7 MB) | Bitset (1 bit por pixel, 460 KB) | Mais simples e rápido de consultar; cabe no limite de 4 MB |
 | Value noise 1D com smoothstep, em oitavas | Soma de senoides (design anterior); Perlin/Simplex | Senoides usam `Math.sin`, que não é determinístico entre motores. Value noise só usa aritmética básica e o RNG existente |
-| Limite de inclinação por clamp em duas passadas | Rejeitar seeds com paredes; suavizar com média | Determinístico, O(n), e garante o limite para qualquer seed |
+| Limite de inclinação por clamp numa passada | Rejeitar seeds com paredes; suavizar com média | Determinístico, O(n), e garante o limite para qualquer seed |
 | Escavação por teste de distância ao quadrado em cada pixel da faixa | Limites da linha via `Math.sqrt` | Zero dependência de funções de ponto flutuante; O(r²) cabe no orçamento |
 | Hash FNV-1a de 32 bits | SHA-256 (`crypto`) | Sem dependência de plataforma (`crypto` é bloqueado no shared), rápido e suficiente para detectar divergência |
 | Blocos de 512x512 no cliente | Um único `CanvasTexture` de 2560x1440 | Uma explosão só reenvia os blocos tocados, em vez de 14 MB à GPU; escala para muitas explosões (ataque aéreo) |
@@ -379,7 +381,7 @@ Mapa por imagem: a tecla I carrega o `sample-map.png` no loader do Phaser. Depoi
 | R2.1 | `generateTerrain` (uma superfície por coluna, preenchida até o fundo) |
 | R2.2, R2.3 | `generateSurface` com `createRng(seed)` e só aritmética básica; `generate.test.ts`, `reference.test.ts` |
 | R2.4, R2.5 | normalização para `[skyMargin, height - minThickness]` |
-| R2.6 | clamp de inclinação em duas passadas (`maxSlope`) |
+| R2.6 | clamp de inclinação numa passada (`maxSlope`) |
 | R3.1, R3.3 | `terrainFromRgba` (alfa ≥ 128, sem restrição de formato) |
 | R3.2 | `terrainFromRgba`: validação de tamanho e comprimento, com mensagem |
 | R4.1, R4.2 | `carveCircle` (centro do pixel, distância ao quadrado) |
