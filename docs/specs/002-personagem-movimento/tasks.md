@@ -36,7 +36,7 @@
     - `npm run lint` passa, com o `asciiTerrain` sob as mesmas regras de determinismo do `shared/`.
   - Requisitos: RNF (números centralizados), base dos testes de R3–R8
 
-- [ ] **T3. Colisão da caixa do personagem**
+- [x] **T3. Colisão da caixa do personagem**
   - O que fazer:
     - `shared/src/character/collision.ts`: `boxCollides` e `isSupported`, com a caixa de 12x20 do
       design.
