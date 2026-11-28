@@ -88,7 +88,7 @@
     - imagem pequena com caverna e ilha preservadas.
   - Requisitos: R3.1, R3.2, R3.3
 
-- [ ] **T6. Cenário de referência, hashes congelados e medição**
+- [x] **T6. Cenário de referência, hashes congelados e medição**
   - O que fazer:
     - `shared/src/terrain/reference.ts` (`REFERENCE_SEED`, ~20 `REFERENCE_EXPLOSIONS` com valores
       fracionários, bordas e fora do mapa, e `runReferenceScenario`).

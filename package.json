@@ -21,7 +21,8 @@
     "db:up": "docker compose up -d --wait --force-recreate",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v",
-    "db:logs": "docker compose logs -f db"
+    "db:logs": "docker compose logs -f db",
+    "bench": "vitest bench --run --reporter=verbose"
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",

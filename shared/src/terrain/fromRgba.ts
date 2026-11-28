@@ -11,6 +11,11 @@ export interface RgbaImage {
 /** Alfa mínimo (0 a 255) para um pixel da imagem virar terreno sólido. (R3.1) */
 export const SOLID_ALPHA_THRESHOLD = 128;
 
+// Cópias locais das constantes usadas nos laços por pixel: no Vitest, ler uma exportação de
+// outro módulo passa por um getter, que custa caro dentro de laços de milhões de iterações.
+const SOLID_CELL = SOLID;
+const ALPHA_THRESHOLD = SOLID_ALPHA_THRESHOLD;
+
 /**
  * Cria o terreno a partir de uma imagem: sólido onde alfa >= 128, vazio no resto. (R3.1)
  * Aceita qualquer formato de relevo, inclusive cavernas e ilhas. (R3.3)
@@ -39,7 +44,7 @@ export function terrainFromRgba(
   const terrain = createTerrain(width, height);
   const { cells } = terrain;
   for (let i = 0; i < cells.length; i++) {
-    if ((data[i * 4 + 3] ?? 0) >= SOLID_ALPHA_THRESHOLD) cells[i] = SOLID;
+    if ((data[i * 4 + 3] ?? 0) >= ALPHA_THRESHOLD) cells[i] = SOLID_CELL;
   }
   return terrain;
 }

@@ -1,5 +1,10 @@
 import { EMPTY, SOLID, type Rect, type Terrain } from './terrain.ts';
 
+// Cópias locais das constantes usadas nos laços por pixel: no Vitest, ler uma exportação de
+// outro módulo passa por um getter, que custa caro dentro de laços de milhões de iterações.
+const SOLID_CELL = SOLID;
+const EMPTY_CELL = EMPTY;
+
 /**
  * Explosão: esvazia os pixels cujo centro (x + 0.5, y + 0.5) está a distância <= radius de
  * (cx, cy). Muta o terreno no lugar. (R4.1, R4.2)
@@ -43,8 +48,8 @@ export function carveCircle(terrain: Terrain, cx: number, cy: number, radius: nu
       const dx = x + 0.5 - cx;
       if (dx * dx + dy2 > r2) continue;
       const i = row + x;
-      if (cells[i] !== SOLID) continue;
-      cells[i] = EMPTY;
+      if (cells[i] !== SOLID_CELL) continue;
+      cells[i] = EMPTY_CELL;
       if (x < minX) minX = x;
       if (x > maxX) maxX = x;
       if (y < minY) minY = y;

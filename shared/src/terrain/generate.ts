@@ -2,6 +2,10 @@ import { MAP_HEIGHT, MAP_WIDTH } from '../constants.ts';
 import { createRng } from '../rng.ts';
 import { SOLID, createTerrain, type Terrain } from './terrain.ts';
 
+// Cópias locais das constantes usadas nos laços por pixel: no Vitest, ler uma exportação de
+// outro módulo passa por um getter, que custa caro dentro de laços de milhões de iterações.
+const SOLID_CELL = SOLID;
+
 /**
  * Geração procedural de mapas: value noise 1D em oitavas (R2).
  *
@@ -126,7 +130,7 @@ export function generateTerrain(options: TerrainGenOptions): Terrain {
   for (let y = 0; y < height; y++) {
     const row = y * width;
     for (let x = 0; x < width; x++) {
-      if (y >= (surface[x] ?? height)) cells[row + x] = SOLID;
+      if (y >= (surface[x] ?? height)) cells[row + x] = SOLID_CELL;
     }
   }
   return terrain;
