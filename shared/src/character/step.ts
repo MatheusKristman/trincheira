@@ -1,8 +1,8 @@
 import type { Terrain } from '../terrain/terrain.ts';
 import type { World } from '../world.ts';
 import type { CharacterState, Facing } from './character.ts';
-import { boxCollides } from './collision.ts';
-import { GRAVITY, MAX_FALL_SPEED } from './constants.ts';
+import { boxCollides, isSupported } from './collision.ts';
+import { GRAVITY, MAX_FALL_SPEED, STEP_HEIGHT, WALK_SPEED } from './constants.ts';
 
 /**
  * Passo de simulação do personagem: função pura chamada uma vez por passo fixo de 1/60 s.
@@ -25,6 +25,8 @@ export const NO_INTENT: CharacterIntent = { walk: 0, jump: null, face: null };
 // Cópias locais: no Vitest, ler exportações de outro módulo em laços quentes custa caro.
 const G = GRAVITY;
 const MAX_FALL = MAX_FALL_SPEED;
+const STEP = STEP_HEIGHT;
+const WALK = WALK_SPEED;
 
 /** Estado de trabalho de um passo: mutável só dentro de stepCharacter. */
 interface Body {
@@ -54,10 +56,19 @@ export function stepCharacter(
     grounded: state.grounded,
   };
 
+  // 2. Chão destruído: sem apoio, passa a cair já neste passo. (R5.2)
+  if (body.grounded && !isSupported(world.terrain, body.x, body.y)) {
+    body.grounded = false;
+    body.vy = 0;
+  }
+
   if (body.grounded) {
-    // 3. No chão: virar (R3.6). Andar também vira; o deslocamento vem na T6 e o pulo na T7.
+    // 3. No chão: virar (R3.6) e andar (R3.1). O pulo vem na T7.
     if (intent.face !== null) body.facing = intent.face;
-    if (intent.walk !== 0) body.facing = intent.walk;
+    if (intent.walk !== 0) {
+      body.facing = intent.walk;
+      walk(body, world.terrain, intent.walk, WALK * state.params.walkSpeedMultiplier);
+    }
   } else {
     // 4. No ar: intenções ignoradas (R3.5, R4.3); gravidade até a velocidade máxima. (R5.1)
     body.vy = Math.min(body.vy + G, MAX_FALL);
@@ -65,6 +76,57 @@ export function stepCharacter(
   }
 
   return { ...state, ...body };
+}
+
+/**
+ * Andar no chão: percorre `distance` px no sentido `dir`, em pedaços de no máximo 1 px.
+ * Para cada pedaço:
+ * - livre adiante: move; se ficou sem apoio, procura chão até STEP_HEIGHT px abaixo e encaixa
+ *   nele (descer rampa, R3.2) ou, sem chão, começa a cair parado no ar (borda, R3.4);
+ * - bloqueado: sobe o primeiro degrau livre de até STEP_HEIGHT px (R3.2) ou para, como numa
+ *   parede (R3.3).
+ */
+function walk(body: Body, terrain: Terrain, dir: -1 | 1, distance: number): void {
+  let remaining = distance;
+  while (remaining > 0) {
+    const nx = body.x + Math.min(remaining, 1) * dir;
+    remaining -= 1;
+    if (!boxCollides(terrain, nx, body.y)) {
+      body.x = nx;
+      if (!isSupported(terrain, nx, body.y)) {
+        const drop = findGroundBelow(terrain, nx, body.y);
+        if (drop === null) {
+          // Borda: cai reto, sem levar a velocidade de andar.
+          body.grounded = false;
+          body.vx = 0;
+          body.vy = 0;
+          return;
+        }
+        body.y += drop;
+      }
+      continue;
+    }
+    const rise = findStepUp(terrain, nx, body.y);
+    if (rise === null) return; // parede
+    body.x = nx;
+    body.y -= rise;
+  }
+}
+
+/** Menor descida (1..STEP_HEIGHT) que deixa os pés apoiados, ou null se não houver chão perto. */
+function findGroundBelow(terrain: Terrain, x: number, y: number): number | null {
+  for (let k = 1; k <= STEP; k++) {
+    if (isSupported(terrain, x, y + k)) return k;
+  }
+  return null;
+}
+
+/** Menor subida (1..STEP_HEIGHT) em que a caixa fica livre, ou null se for uma parede. */
+function findStepUp(terrain: Terrain, x: number, y: number): number | null {
+  for (let k = 1; k <= STEP; k++) {
+    if (!boxCollides(terrain, x, y - k)) return k;
+  }
+  return null;
 }
 
 /**

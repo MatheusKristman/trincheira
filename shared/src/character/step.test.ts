@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { carveCircle } from '../terrain/carve.ts';
 import { asciiTerrain } from '../testing/asciiTerrain.ts';
 import type { World } from '../world.ts';
-import { DEFAULT_CHARACTER_PARAMS, type CharacterState } from './character.ts';
+import { DEFAULT_CHARACTER_PARAMS, placeCharacter, type CharacterState } from './character.ts';
 import { boxCollides, isSupported } from './collision.ts';
-import { GRAVITY, MAX_FALL_SPEED } from './constants.ts';
+import { GRAVITY, MAX_FALL_SPEED, STEP_HEIGHT } from './constants.ts';
 import { NO_INTENT, stepCharacter, type CharacterIntent } from './step.ts';
 
 /** Mapa a partir de uma função que diz se (x, y) é sólido. Sem água (nível 0). */
@@ -180,5 +181,139 @@ describe('stepCharacter: função pura', () => {
     for (let i = 0; i < 30; i++) s = stepCharacter(s, NO_INTENT, flat);
     expect(JSON.stringify(start)).toBe(snapshot);
     expect(s).not.toBe(start);
+  });
+});
+
+const RIGHT: CharacterIntent = { walk: 1, jump: null, face: null };
+const LEFT: CharacterIntent = { walk: -1, jump: null, face: null };
+
+/** Coluna mais à direita ocupada pela caixa com centro em x. */
+function rightEdge(x: number): number {
+  return Math.floor(x - 6) + 11;
+}
+
+describe('stepCharacter: andar (R3.1)', () => {
+  const wide = world(80, 40, (_, y) => y >= 30);
+
+  it('anda 1 px por passo nos dois sentidos e fica no chão', () => {
+    const start = character({ x: 40, grounded: true });
+    const right = run(start, wide, 10, RIGHT);
+    right.forEach((s, i) => expect(s).toEqual({ ...start, x: 41 + i }));
+    const left = run(start, wide, 10, LEFT);
+    left.forEach((s, i) => expect(s).toEqual({ ...start, x: 39 - i, facing: -1 }));
+  });
+
+  it('aplica o multiplicador de velocidade (1,4 px por passo)', () => {
+    const params = { ...DEFAULT_CHARACTER_PARAMS, walkSpeedMultiplier: 1.4 };
+    const start = character({ x: 20, grounded: true, params });
+    const end = run(start, wide, 10, RIGHT).at(-1);
+    // Mesma sequência de somas que a simulação: pedaços de 1 e 0,4 px.
+    let expected = 20;
+    for (let i = 0; i < 10; i++) expected = expected + 1 + 0.4;
+    expect(end?.x).toBe(expected);
+    expect(end?.x).toBeCloseTo(34, 10);
+    expect(end).toMatchObject({ y: 30, grounded: true, vx: 0, vy: 0 });
+  });
+
+  it('andar vira o personagem para o lado do movimento', () => {
+    const start = character({ x: 40, grounded: true, facing: 1 });
+    expect(stepCharacter(start, LEFT, wide).facing).toBe(-1);
+    expect(stepCharacter({ ...start, facing: -1 }, RIGHT, wide).facing).toBe(1);
+  });
+});
+
+describe('stepCharacter: degraus, paredes e rampas (R3.2, R3.3)', () => {
+  /** Chão na linha 30 e um degrau de `h` px a partir da coluna 30. */
+  const stepWorld = (h: number): World =>
+    world(80, 60, (x, y) => y >= 30 || (x >= 30 && y >= 30 - h));
+
+  it(`sobe um degrau de ${STEP_HEIGHT} px`, () => {
+    const w = stepWorld(STEP_HEIGHT);
+    const states = run(character({ x: 15, grounded: true }), w, 30, RIGHT);
+    for (const s of states) {
+      expect(boxCollides(w.terrain, s.x, s.y)).toBe(false);
+      expect(s.grounded).toBe(true);
+    }
+    expect(states.at(-1)).toMatchObject({ x: 45, y: 25 });
+  });
+
+  it(`para diante de um degrau de ${STEP_HEIGHT + 1} px, como numa parede`, () => {
+    const w = stepWorld(STEP_HEIGHT + 1);
+    const states = run(character({ x: 15, grounded: true }), w, 30, RIGHT);
+    for (const s of states) expect(boxCollides(w.terrain, s.x, s.y)).toBe(false);
+    const end = states.at(-1);
+    expect(end).toMatchObject({ y: 30, grounded: true });
+    expect(rightEdge(end?.x ?? 0)).toBe(29); // encostado na coluna 30
+  });
+
+  /** Rampa: a superfície desce 3 px por coluna para a direita (inclinação máxima gerada). */
+  const ramp = world(80, 300, (x, y) => y >= 40 + 3 * x);
+
+  it('desce a rampa sem sair do chão', () => {
+    const start = placeCharacter(ramp, 20);
+    const states = run(start, ramp, 30, RIGHT);
+    for (const s of states) {
+      expect(s.grounded).toBe(true);
+      expect(isSupported(ramp.terrain, s.x, s.y)).toBe(true);
+      expect(boxCollides(ramp.terrain, s.x, s.y)).toBe(false);
+    }
+    expect(states.at(-1)?.y).toBe(start.y + 90);
+  });
+
+  it('sobe a rampa sem sair do chão', () => {
+    const start = placeCharacter(ramp, 60);
+    const states = run(start, ramp, 30, LEFT);
+    for (const s of states) {
+      expect(s.grounded).toBe(true);
+      expect(boxCollides(ramp.terrain, s.x, s.y)).toBe(false);
+    }
+    expect(states.at(-1)?.y).toBe(start.y - 90);
+  });
+});
+
+describe('stepCharacter: borda (R3.4)', () => {
+  // Chão só até a coluna 39; depois, abismo.
+  const cliff = world(80, 200, (x, y) => x < 40 && y >= 30);
+
+  it('anda para além da borda e cai reto, sem a velocidade de andar', () => {
+    const states = run(character({ x: 30, grounded: true }), cliff, 30, RIGHT);
+    const fall = states.findIndex((s) => !s.grounded);
+    const edge = states[fall];
+    expect(edge).toMatchObject({ vx: 0, vy: 0 });
+    // A caixa saiu do chão: a coluna mais à esquerda já é a 40.
+    expect(Math.floor((edge?.x ?? 0) - 6)).toBe(40);
+    // Daí em diante, cai reto: x não muda, mesmo segurando a seta.
+    for (const s of states.slice(fall)) expect(s.x).toBe(edge?.x);
+    expect((states.at(-1)?.y ?? 0) > 30).toBe(true);
+  });
+
+  it(`desce um desnível de até ${STEP_HEIGHT} px sem cair`, () => {
+    const ledge = world(80, 60, (x, y) => (x < 40 ? y >= 30 : y >= 30 + STEP_HEIGHT));
+    const states = run(character({ x: 30, grounded: true }), ledge, 30, RIGHT);
+    expect(states.every((s) => s.grounded)).toBe(true);
+    expect(states.at(-1)?.y).toBe(30 + STEP_HEIGHT);
+  });
+
+  it(`cai num desnível de ${STEP_HEIGHT + 1} px`, () => {
+    const ledge = world(80, 60, (x, y) => (x < 40 ? y >= 30 : y >= 31 + STEP_HEIGHT));
+    const states = run(character({ x: 30, grounded: true }), ledge, 30, RIGHT);
+    expect(states.some((s) => !s.grounded)).toBe(true);
+  });
+});
+
+describe('stepCharacter: chão destruído (R5.2)', () => {
+  it('uma explosão sob o personagem parado o faz cair no passo seguinte', () => {
+    const w = world(60, 120, (_, y) => y >= 30);
+    const standing = character({ x: 30, grounded: true });
+    expect(stepCharacter(standing, NO_INTENT, w)).toEqual(standing);
+    carveCircle(w.terrain, 30, 40, 20);
+    const next = stepCharacter(standing, NO_INTENT, w);
+    expect(next.grounded).toBe(false);
+    expect(next.vy).toBe(GRAVITY);
+    expect(next.y).toBeGreaterThan(standing.y);
+    // E pousa no fundo da cratera.
+    const end = run(next, w, 60).at(-1);
+    expect(end?.grounded).toBe(true);
+    expect(end?.y).toBeGreaterThan(40);
   });
 });

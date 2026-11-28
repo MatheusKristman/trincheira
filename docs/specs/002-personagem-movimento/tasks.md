@@ -92,7 +92,7 @@
     - `npm run lint` passa.
   - Requisitos: R3.5, R3.6, R4.3, R4.4, R4.5, R4.6, R5.1, R5.3, R8.3, R9.2
 
-- [ ] **T6. Andar: degraus, rampas, paredes, bordas e chão destruído**
+- [x] **T6. Andar: degraus, rampas, paredes, bordas e chão destruído**
   - O que fazer:
     - Em `stepCharacter`: o algoritmo de andar do design, em pedaços de ≤ 1 px, com subida de
       degrau, descida de rampa, parada na parede e queda na borda.
