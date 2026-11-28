@@ -187,7 +187,7 @@
       excesso acima de 5 passos e não chama `step` com `delta` menor que um passo.
   - Requisitos: R9.2, R10.2, R10.3
 
-- [ ] **T12. Água na cena de teste**
+- [x] **T12. Água na cena de teste**
   - O que fazer:
     - `client/src/terrain/WaterView.ts`: faixa azul semitransparente de `waterY` até o fundo, por cima
       do terreno.

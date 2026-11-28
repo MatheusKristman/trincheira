@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import {
+  DEFAULT_WATER_LEVEL,
   GAME_HEIGHT,
   GAME_WIDTH,
   MAP_HEIGHT,
@@ -10,8 +11,10 @@ import {
   terrainFromRgba,
   terrainHash,
   type Terrain,
+  type World,
 } from '@trincheira/shared';
 import { TerrainView } from '../terrain/TerrainView.ts';
+import { WaterView } from '../terrain/WaterView.ts';
 import { imagePixels } from '../terrain/imagePixels.ts';
 
 export const TERRAIN_TEST_SCENE = 'terrain-test';
@@ -54,7 +57,12 @@ function initialSeed(): number {
  */
 export class TerrainTestScene extends Phaser.Scene {
   private terrain!: Terrain;
+  /** Mundo da simulação: o terreno atual e a água padrão. (R7.1) */
+  private world!: World;
   private view!: TerrainView;
+  /** Objetos do mundo desenhados por cima do terreno (água; depois, o personagem). */
+  private overlay!: Phaser.GameObjects.Container;
+  private water!: WaterView;
   private hud!: Phaser.GameObjects.Text;
   private origin = '';
   private hash = '';
@@ -75,6 +83,9 @@ export class TerrainTestScene extends Phaser.Scene {
     this.origin = `seed ${seed}`;
     this.hash = terrainHash(this.terrain);
     this.view = new TerrainView(this, this.terrain);
+    this.world = { terrain: this.terrain, waterLevel: DEFAULT_WATER_LEVEL };
+    this.overlay = this.add.container(0, 0).setDepth(1);
+    this.water = new WaterView(this, this.overlay, this.world);
 
     const world = this.cameras.main;
     world.setBounds(0, 0, MAP_WIDTH, MAP_HEIGHT);
@@ -92,7 +103,7 @@ export class TerrainTestScene extends Phaser.Scene {
       .setDepth(10);
     const ui = this.cameras.add(0, 0, GAME_WIDTH, GAME_HEIGHT);
     world.ignore(this.hud);
-    ui.ignore(this.view.root);
+    ui.ignore([this.view.root, this.overlay]);
 
     this.setupInput();
     this.time.addEvent({
@@ -112,6 +123,8 @@ export class TerrainTestScene extends Phaser.Scene {
     this.origin = origin;
     this.hash = terrainHash(terrain);
     this.view.reset(terrain);
+    this.world = { terrain, waterLevel: DEFAULT_WATER_LEVEL };
+    this.water.reset(this.world);
     this.updateHud();
   }
 
