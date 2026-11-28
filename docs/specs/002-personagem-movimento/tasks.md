@@ -155,7 +155,7 @@
     - `npm run lint` passa.
   - Requisitos: R7.2, R8.1, R8.2, R8.3
 
-- [ ] **T10. Cenário de referência e benchmark**
+- [x] **T10. Cenário de referência e benchmark**
   - O que fazer:
     - `shared/src/character/reference.ts`: `REFERENCE_SCRIPT` e `runCharacterReference`, cobrindo
       andar nos dois sentidos, rampas, os dois pulos, uma explosão sob o personagem e uma queda longa

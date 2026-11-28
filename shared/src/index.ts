@@ -23,3 +23,9 @@ export { DEFAULT_CHARACTER_PARAMS, characterHash, placeCharacter } from './chara
 export type { CharacterParams, CharacterState, DeathCause, Facing } from './character/character.ts';
 export { NO_INTENT, stepCharacter } from './character/step.ts';
 export type { CharacterIntent } from './character/step.ts';
+export {
+  REFERENCE_SCRIPT,
+  createReferenceWorld,
+  runCharacterReference,
+} from './character/reference.ts';
+export type { ReferenceStep } from './character/reference.ts';
