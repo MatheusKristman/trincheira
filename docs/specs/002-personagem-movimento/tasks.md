@@ -173,7 +173,7 @@
     - `npm run lint` passa.
   - Requisitos: R9.1, R9.3, RNF (< 1 ms para 8 personagens, determinismo)
 
-- [ ] **T11. Cliente: laço de passos fixos e intenções do teclado**
+- [x] **T11. Cliente: laço de passos fixos e intenções do teclado**
   - O que fazer:
     - `client/src/sim/FixedStepLoop.ts`: acumulador de tempo real para passos de `FIXED_DT`, no
       máximo 5 por quadro.
