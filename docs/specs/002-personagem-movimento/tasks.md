@@ -22,7 +22,7 @@
     - `npm run lint` passa.
   - Requisitos: R7.1, R7.4
 
-- [ ] **T2. Constantes do movimento e terreno em texto para testes**
+- [x] **T2. Constantes do movimento e terreno em texto para testes**
   - O que fazer:
     - `shared/src/character/constants.ts`, com todos os valores da tabela do design.
     - `shared/src/testing/asciiTerrain.ts`: monta um `Terrain` a partir de linhas de texto (`#`
