@@ -1,7 +1,7 @@
 # Tarefas: Personagem e movimento
 
 **Spec:** 002-personagem-movimento
-**Status:** Aprovado
+**Status:** Concluído
 **Design:** ./design.md
 
 > Cada tarefa deve caber em uma sessão curta, deixar o projeto compilando e ter verificação clara.
@@ -243,7 +243,7 @@
     - **Pendente na máquina do usuário:** Firefox (hash da V), paredes altas no navegador e os
       60 FPS. O Chromium headless renderiza por software (26–40 FPS) e não serve para medir FPS.
 
-- [ ] **T14. Fechamento da spec**
+- [x] **T14. Fechamento da spec**
   - O que fazer:
     - Conferir a tabela de cobertura abaixo contra os testes e as verificações manuais.
     - Anotar no `design.md` os valores de balanceamento que mudarem na cena de teste (e atualizar os
@@ -253,6 +253,12 @@
     - `npm test`, `npm run lint` e `npm run bench` passam.
     - Todo critério de aceite tem uma tarefa marcada `[x]`.
   - Requisitos: todos (revisão)
+  - Feito em 2026-11-28: `npm test` (225 testes), `npm run lint` e `npm run bench` passam (8
+    personagens: ≈0,01 ms por passo). Todo critério de aceite tem tarefa `[x]`, conferido contra a
+    tabela abaixo. Nenhum valor de balanceamento mudou na cena de teste; as escolhas feitas na
+    implementação estão em "Notas da implementação", no `design.md`.
+  - **Pendente, na máquina do usuário:** as verificações manuais de T13 que o Chromium headless não
+    cobre (Firefox, paredes altas no navegador e 60 FPS).
 
 ## Cobertura dos critérios de aceite
 

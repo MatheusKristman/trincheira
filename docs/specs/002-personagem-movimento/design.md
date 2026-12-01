@@ -368,6 +368,34 @@ Na spec 005, o servidor ocupa o lugar do `FixedStepLoop` e o teclado vira mensag
 - **Câmera:** F centraliza no personagem.
 - **Desempenho:** 60 FPS com o personagem em movimento (na máquina do usuário).
 
+## Notas da implementação
+
+Detalhes decididos durante a implementação, que não mudam as interfaces acima:
+
+- **Balanceamento:** nenhum valor da tabela de constantes mudou na cena de teste. Só as alturas e os
+  alcances dos pulos foram recalculados depois da física no ar em diagonal (ver a tabela).
+- **`characterHash`:** usa um `DataView` em little-endian, em vez de `Float64Array` com
+  `Uint8Array`, para a ordem dos bytes não depender da plataforma. Trata `-0` como `0`, porque o
+  JSON não guarda o sinal do zero (R1.4).
+- **`placeCharacter`:** varre a coluna de `y = CHARACTER_HEIGHT` até `waterY`, com o corpo inteiro
+  dentro do mapa, e também recusa parâmetros inválidos (vida máxima não inteira ou ≤ 0,
+  multiplicador ≤ 0).
+- **Pouso:** os pés vão para `floor(y)`. O corpo continua nos mesmos pixels, e o personagem no chão
+  sempre tem `y` inteiro.
+- **Ordem no passo:** depois de um pulo ou de sair de uma borda, a física do ar começa no passo
+  seguinte. Com o chão destruído (R5.2), começa no mesmo passo em que a falta de apoio é detectada.
+  O pulo tem prioridade sobre andar quando os dois chegam no mesmo passo.
+- **Morte na água e fora do mapa:** não mexe na vida; o HUD mostra a vida que sobrou e a causa. Como
+  o chão acaba na borda do mapa, andar para fora mata com `out-of-map` no mesmo pedaço de 1 px em que
+  o personagem perde o apoio, sem chegar a ficar no ar.
+- **Referência:** a intenção do roteiro vale até a próxima entrada, como uma tecla segurada, e o
+  pulo vale só no seu passo. `runCharacterReference` aceita um `onStep` opcional, usado pelo teste
+  que confere a cobertura do roteiro, e `createReferenceWorld` é exportado.
+- **Cliente:** `FixedStepLoop.reset()`, `WaterView.reset(world)` e `CharacterView.destroy()` foram
+  acrescentados para recriar o personagem e trocar de mapa. A tecla C usa a coluna sob o cursor
+  (R2.1): com o cursor sobre a água de uma coluna que tem chão acima dela, o personagem vai para esse
+  chão; o erro aparece numa coluna sem chão acima da água.
+
 ## Rastreabilidade
 
 | Requisito | Onde é atendido |
