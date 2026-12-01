@@ -157,7 +157,7 @@
     - `npm run lint` passa.
   - Requisitos: R10.1, R10.3, RNF (desempenho, determinismo)
 
-- [ ] **T9. Cliente: simulação na cena, intenções do tiro, alvos e vento**
+- [x] **T9. Cliente: simulação na cena, intenções do tiro, alvos e vento**
   - O que fazer:
     - `keyboardIntent`: ↑/↓ → `aim`, Espaço segurado → `fire` (capturado), devolvendo
       `PlayerIntent`.
@@ -176,6 +176,13 @@
       - segurar e soltar Espaço dispara: a cratera aparece onde o tiro cai, e o alvo perde vida;
       - o movimento da spec 002 continua funcionando.
   - Requisitos: R11.1, R11.2, R11.3, R11.4, R11.6
+  - Verificado em 2026-12-01, no Chromium headless, com teclas por CDP (seed 20261127):
+    - C e T criam lutadores, com uma linha cada no HUD; o nono mostra
+      `erro: máximo de 8 lutadores na cena`;
+    - ↑ muda a mira no HUD e W sorteia o vento (`vento → 74`);
+    - segurar e soltar Espaço dispara: a cratera aparece onde o tiro cai e o hash do terreno muda;
+      um tiro curto ao lado de um alvo tira vida do alvo e do atirador (100 → 69);
+    - ← → continuam andando.
 
 - [ ] **T10. Cliente: mira, carga, projétil, explosão e clique**
   - O que fazer:

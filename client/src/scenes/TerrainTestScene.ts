@@ -1,22 +1,28 @@
 import * as Phaser from 'phaser';
 import {
+  AIM_UNITS_PER_DEGREE,
   DEFAULT_WATER_LEVEL,
   GAME_HEIGHT,
   GAME_WIDTH,
   MAP_HEIGHT,
   MAP_WIDTH,
+  WIND_MAX,
   carveCircle,
   characterHash,
+  createFighter,
+  createSimulation,
   generateTerrain,
   placeCharacter,
   runCharacterReference,
   runReferenceScenario,
-  stepCharacter,
+  simulationHash,
+  stepSimulation,
   terrainFromRgba,
   terrainHash,
-  type CharacterIntent,
   type CharacterState,
   type DeathCause,
+  type PlayerIntent,
+  type SimulationState,
   type Terrain,
   type World,
 } from '@trincheira/shared';
@@ -44,8 +50,12 @@ const FPS_INTERVAL_MS = 500;
 
 const CONTROLS_HELP = [
   'clique: explosão · botão direito: mover · roda: zoom · N: novo mapa · I: imagem · V: referência',
-  'C: personagem sob o cursor · setas: andar · Enter/Backspace: pular · F: centralizar',
+  'C: personagem · T: alvo · ←→: andar · ↑↓: mira · Espaço: tiro · Enter/Backspace: pular',
+  'W: vento · F: centralizar',
 ];
+
+/** Máximo de lutadores na cena: o de uma partida 2x2. (R11.3) */
+const MAX_FIGHTERS = 8;
 
 const DEATH_CAUSE_LABELS: Readonly<Record<DeathCause, string>> = {
   fall: 'queda',
@@ -59,6 +69,17 @@ function describeState(state: CharacterState): string {
   if (!state.alive)
     return `morto (${state.deathCause ? DEATH_CAUSE_LABELS[state.deathCause] : '?'})`;
   return state.grounded ? 'no chão' : 'no ar';
+}
+
+/** Vento para o HUD: seta no sentido e intensidade. (R11.6) */
+function describeWind(wind: number): string {
+  if (wind === 0) return 'vento 0';
+  return `vento ${wind < 0 ? '←' : '→'} ${Math.abs(wind)}`;
+}
+
+/** Vento sorteado no cliente: só escolhe o valor de entrada da simulação. (R11.4) */
+function randomWind(): number {
+  return Math.floor(Math.random() * (2 * WIND_MAX + 1)) - WIND_MAX;
 }
 
 /** Mapa de exemplo por imagem (gerado por tooling/make-sample-map.ts). (R7.6) */
@@ -86,17 +107,23 @@ export class TerrainTestScene extends Phaser.Scene {
   /** Mundo da simulação: o terreno atual e a água padrão. (R7.1) */
   private world!: World;
   private view!: TerrainView;
-  /** Objetos do mundo desenhados por cima do terreno (água; depois, o personagem). */
+  /** Objetos do mundo desenhados por cima do terreno (água, lutadores). */
   private overlay!: Phaser.GameObjects.Container;
   private water!: WaterView;
-  /** Personagem de teste: o estado vem só do shared; o cliente desenha e envia intenções. */
-  private character: CharacterState | null = null;
-  private characterView: CharacterView | null = null;
-  private characterHashText = '';
-  private characterError = '';
+  /**
+   * Simulação da cena: o estado vem só do shared (stepSimulation); o cliente desenha e envia as
+   * intenções do lutador controlado. Os alvos ficam sem intenção. (ADR-005)
+   */
+  private sim: SimulationState = createSimulation([]);
+  /** Índice do lutador controlado pelo teclado, ou null. */
+  private controlled: number | null = null;
+  /** Um desenho por lutador, na mesma ordem. */
+  private fighterViews: CharacterView[] = [];
+  private simHashText = '';
+  private fighterError = '';
   /** Hash do cenário de referência do personagem, mostrado depois da tecla V. (R9.1) */
   private characterReferenceHash = '';
-  private keyboard!: { next(): CharacterIntent };
+  private keyboard!: { next(): PlayerIntent };
   private loop!: FixedStepLoop;
   private hud!: Phaser.GameObjects.Text;
   private origin = '';
@@ -141,7 +168,7 @@ export class TerrainTestScene extends Phaser.Scene {
     ui.ignore([this.view.root, this.overlay]);
 
     this.keyboard = createKeyboardIntent(this);
-    this.loop = new FixedStepLoop(() => this.stepCharacterOnce());
+    this.loop = new FixedStepLoop(() => this.stepSimulationOnce());
 
     this.setupInput();
     this.time.addEvent({
@@ -163,60 +190,90 @@ export class TerrainTestScene extends Phaser.Scene {
     this.view.reset(terrain);
     this.world = { terrain, waterLevel: DEFAULT_WATER_LEVEL };
     this.water.reset(this.world);
-    this.removeCharacter();
+    this.removeFighters();
     this.characterReferenceHash = '';
     this.updateHud();
   }
 
   /**
-   * A cada quadro: o tempo real vira passos fixos, e cada passo chama o stepCharacter do shared
-   * com a intenção do teclado (R9.2, R10.2, R10.3). O cliente só desenha o resultado.
+   * A cada quadro: o tempo real vira passos fixos, e cada passo chama o stepSimulation do shared
+   * com a intenção do teclado para o lutador controlado (ADR-004, ADR-005). O cliente só desenha.
    */
   update(_time: number, delta: number): void {
-    if (!this.character) return;
+    if (this.sim.fighters.length === 0) return;
     this.loop.advance(delta);
-    this.characterView?.update(this.character);
+    this.sim.fighters.forEach((fighter, i) => this.fighterViews[i]?.update(fighter.character));
     // O texto do HUD só é refeito quando o estado muda (refazer o texto a cada quadro custa caro).
-    const hash = characterHash(this.character);
-    if (hash !== this.characterHashText) {
-      this.characterHashText = hash;
+    const hash = simulationHash(this.sim);
+    if (hash !== this.simHashText) {
+      this.simHashText = hash;
       this.updateHud();
     }
   }
 
-  private stepCharacterOnce(): void {
-    if (this.character) {
-      this.character = stepCharacter(this.character, this.keyboard.next(), this.world);
+  private stepSimulationOnce(): void {
+    const intents: (PlayerIntent | undefined)[] = [];
+    if (this.controlled !== null) intents[this.controlled] = this.keyboard.next();
+    const { state, events } = stepSimulation(this.sim, intents, this.world);
+    this.sim = state;
+    for (const event of events) {
+      if (event.type === 'explosion' && event.rect) {
+        this.view.redrawRect(event.rect);
+        this.hash = terrainHash(this.terrain); // só quando o terreno muda: custa alguns ms
+      }
     }
   }
 
-  /** C: posiciona (ou reposiciona) o personagem na coluna sob o cursor. (R10.1, R2) */
-  private placeCharacterAtPointer(): void {
+  /**
+   * C: cria ou reposiciona o lutador controlado na coluna sob o cursor (spec 002: R10.1).
+   * T: cria um alvo sem controle (R11.3). No máximo MAX_FIGHTERS lutadores.
+   */
+  private placeFighterAtPointer(kind: 'controlled' | 'target'): void {
     const pointer = this.input.activePointer;
     const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    try {
-      this.character = placeCharacter(this.world, Math.floor(point.x));
-      this.characterError = '';
-    } catch (error) {
-      this.characterError = error instanceof Error ? error.message : String(error);
+    const replacing = kind === 'controlled' && this.controlled !== null;
+    if (!replacing && this.sim.fighters.length >= MAX_FIGHTERS) {
+      this.fighterError = `máximo de ${MAX_FIGHTERS} lutadores na cena`;
       this.updateHud();
       return;
     }
-    // Começa do zero: sem sobra de tempo nem pulo pendente de antes.
-    this.loop.reset();
-    this.keyboard.next();
-    this.characterView ??= new CharacterView(this, this.overlay);
-    this.characterView.update(this.character);
-    this.characterHashText = characterHash(this.character);
+    let character: CharacterState;
+    try {
+      character = placeCharacter(this.world, Math.floor(point.x));
+    } catch (error) {
+      this.fighterError = error instanceof Error ? error.message : String(error);
+      this.updateHud();
+      return;
+    }
+    this.fighterError = '';
+    const fighter = createFighter(character);
+    const fighters = [...this.sim.fighters];
+    if (replacing && this.controlled !== null) {
+      fighters[this.controlled] = fighter;
+    } else {
+      fighters.push(fighter);
+      this.fighterViews.push(new CharacterView(this, this.overlay));
+      if (kind === 'controlled') this.controlled = fighters.length - 1;
+    }
+    this.sim = { ...this.sim, fighters };
+    if (kind === 'controlled') {
+      // Começa do zero: sem sobra de tempo nem pulo pendente de antes.
+      this.loop.reset();
+      this.keyboard.next();
+    }
+    this.sim.fighters.forEach((f, i) => this.fighterViews[i]?.update(f.character));
+    this.simHashText = simulationHash(this.sim);
     this.updateHud();
   }
 
-  private removeCharacter(): void {
-    this.character = null;
-    this.characterView?.destroy();
-    this.characterView = null;
-    this.characterHashText = '';
-    this.characterError = '';
+  /** Troca de mapa: remove lutadores e projétil, mantendo o vento. */
+  private removeFighters(): void {
+    this.sim = createSimulation([], this.sim.wind);
+    this.controlled = null;
+    for (const view of this.fighterViews) view.destroy();
+    this.fighterViews = [];
+    this.simHashText = '';
+    this.fighterError = '';
   }
 
   private setupInput(): void {
@@ -262,10 +319,17 @@ export class TerrainTestScene extends Phaser.Scene {
       this.updateHud();
     });
 
-    // C: personagem sob o cursor (R10.1). F: centraliza a câmera nele; o arrasto continua livre.
-    this.input.keyboard?.on('keydown-C', () => this.placeCharacterAtPointer());
+    // C: lutador controlado sob o cursor. T: alvo. W: vento novo para os próximos disparos.
+    // F: centraliza a câmera no controlado; o arrasto continua livre.
+    this.input.keyboard?.on('keydown-C', () => this.placeFighterAtPointer('controlled'));
+    this.input.keyboard?.on('keydown-T', () => this.placeFighterAtPointer('target'));
+    this.input.keyboard?.on('keydown-W', () => {
+      this.sim = { ...this.sim, wind: randomWind() };
+      this.updateHud();
+    });
     this.input.keyboard?.on('keydown-F', () => {
-      if (this.character) this.cameras.main.centerOn(this.character.x, this.character.y - 10);
+      const fighter = this.controlled === null ? undefined : this.sim.fighters[this.controlled];
+      if (fighter) this.cameras.main.centerOn(fighter.character.x, fighter.character.y - 10);
     });
 
     this.input.on(
@@ -308,16 +372,16 @@ export class TerrainTestScene extends Phaser.Scene {
 
   private updateHud(): void {
     const lines = [`mapa: ${this.origin}`, `hash: ${this.hash}`, `fps:  ${this.fps}`];
-    if (this.character) {
-      const c = this.character;
-      lines.push(
-        `personagem: vida ${c.health}/${c.params.maxHealth} · ${describeState(c)} · ` +
-          `hash ${this.characterHashText}`,
-      );
-    } else {
-      lines.push('personagem: nenhum (C sobre o mapa)');
-    }
-    if (this.characterError) lines.push(`erro: ${this.characterError}`);
+    const controlled = this.controlled === null ? undefined : this.sim.fighters[this.controlled];
+    const aim = controlled ? `mira ${controlled.aim / AIM_UNITS_PER_DEGREE}°` : 'mira -';
+    lines.push(`${describeWind(this.sim.wind)} · ${aim} · simulação ${this.simHashText || '-'}`);
+    if (this.sim.fighters.length === 0) lines.push('lutadores: nenhum (C ou T sobre o mapa)');
+    this.sim.fighters.forEach((f, i) => {
+      const c = f.character;
+      const role = i === this.controlled ? 'controlado' : 'alvo';
+      lines.push(`#${i + 1} ${role}: vida ${c.health}/${c.params.maxHealth} · ${describeState(c)}`);
+    });
+    if (this.fighterError) lines.push(`erro: ${this.fighterError}`);
     if (this.characterReferenceHash) lines.push(`ref. personagem ${this.characterReferenceHash}`);
     this.hud.setText([...lines, ...CONTROLS_HELP]);
   }
