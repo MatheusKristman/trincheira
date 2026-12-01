@@ -50,3 +50,5 @@ export { createFighter, stepFighterWeapon } from './combat/fighter.ts';
 export type { Fighter, WeaponIntent } from './combat/fighter.ts';
 export { spawnProjectile, stepProjectile } from './combat/projectile.ts';
 export type { ProjectileOutcome, ProjectileState } from './combat/projectile.ts';
+export { explode, explosionEffect } from './combat/explosion.ts';
+export type { ExplosionEffect } from './combat/explosion.ts';

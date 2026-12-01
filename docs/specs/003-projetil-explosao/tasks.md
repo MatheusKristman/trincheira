@@ -95,7 +95,7 @@
     - `npm run lint` passa.
   - Requisitos: R4.4, R5.1, R5.2, R5.3
 
-- [ ] **T6. Explosão: cratera, dano e empurrão**
+- [x] **T6. Explosão: cratera, dano e empurrão**
   - O que fazer:
     - `shared/src/combat/explosion.ts`: `explosionEffect` e `explode`, com o ponto mais próximo do
       corpo, queda linear, componente mínima para cima e a ordem do array.
