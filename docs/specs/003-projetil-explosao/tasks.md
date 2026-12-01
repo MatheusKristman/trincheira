@@ -209,7 +209,7 @@
     - **Pendente na máquina do usuário:** o desvio do projétil pelo vento a olho, o espelhamento da
       mira ao virar e o arremesso na água (cobertos pelos testes do shared).
 
-- [ ] **T11. Referência do tiro na tecla V e desempenho**
+- [x] **T11. Referência do tiro na tecla V e desempenho**
   - O que fazer:
     - Tecla V: além das referências das specs 001 e 002, roda `runShotReference()` e mostra no HUD
       `ref. tiro <hash do estado> / <hash do terreno>`.
@@ -220,6 +220,12 @@
         Firefox**;
       - o HUD mostra ≥ 60 FPS durante o voo e a explosão, na máquina do usuário.
   - Requisitos: R10.1 (navegadores), RNF (60 FPS)
+  - Verificado em 2026-12-01, no Chromium headless: V mostra `ref. tiro 456498b7 / 9e386413`,
+    igual a `SHOT_REFERENCE_HASH` e `SHOT_REFERENCE_TERRAIN_HASH`, junto com as referências das
+    specs 001 (`6ec8dcde`) e 002 (`8204f6aa`).
+  - Verificado pelo usuário em 2026-12-01, na máquina dele: os hashes da tecla V batem no Firefox,
+    e a cena mantém 60 FPS durante o voo e a explosão. O Chromium headless renderiza por software
+    e não serve para medir FPS.
 
 - [ ] **T12. Fechamento da spec**
   - O que fazer:

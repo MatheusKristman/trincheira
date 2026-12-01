@@ -16,6 +16,7 @@ import {
   placeCharacter,
   runCharacterReference,
   runReferenceScenario,
+  runShotReference,
   simulationHash,
   stepSimulation,
   terrainFromRgba,
@@ -131,6 +132,8 @@ export class TerrainTestScene extends Phaser.Scene {
   private fighterError = '';
   /** Hash do cenário de referência do personagem, mostrado depois da tecla V. (R9.1) */
   private characterReferenceHash = '';
+  /** Hashes da referência do tiro (estado / terreno), mostrados depois da tecla V. (R10.1) */
+  private shotReferenceHashes = '';
   private keyboard!: { next(): PlayerIntent };
   private loop!: FixedStepLoop;
   private hud!: Phaser.GameObjects.Text;
@@ -207,6 +210,7 @@ export class TerrainTestScene extends Phaser.Scene {
     this.water.reset(this.world);
     this.removeFighters();
     this.characterReferenceHash = '';
+    this.shotReferenceHashes = '';
     this.updateHud();
   }
 
@@ -348,6 +352,10 @@ export class TerrainTestScene extends Phaser.Scene {
       // Cenário de referência do personagem: compare com CHARACTER_REFERENCE_HASH de
       // shared/src/character/reference.test.ts, em cada navegador (R9.1).
       this.characterReferenceHash = characterHash(runCharacterReference().final);
+      // Cenário de referência do tiro: compare com SHOT_REFERENCE_HASH e
+      // SHOT_REFERENCE_TERRAIN_HASH de shared/src/simulation/reference.test.ts (R10.1).
+      const shot = runShotReference();
+      this.shotReferenceHashes = `${simulationHash(shot.final)} / ${terrainHash(shot.terrain)}`;
       this.updateHud();
     });
 
@@ -425,6 +433,7 @@ export class TerrainTestScene extends Phaser.Scene {
     });
     if (this.fighterError) lines.push(`erro: ${this.fighterError}`);
     if (this.characterReferenceHash) lines.push(`ref. personagem ${this.characterReferenceHash}`);
+    if (this.shotReferenceHashes) lines.push(`ref. tiro ${this.shotReferenceHashes}`);
     this.hud.setText([...lines, ...CONTROLS_HELP]);
   }
 }
