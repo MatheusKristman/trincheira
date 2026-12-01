@@ -51,6 +51,7 @@ const DEATH_CAUSE_LABELS: Readonly<Record<DeathCause, string>> = {
   fall: 'queda',
   water: 'água',
   'out-of-map': 'fora do mapa',
+  explosion: 'explosão',
 };
 
 /** Estado do personagem para o HUD: no chão, no ar ou morto (causa). (R10.5) */

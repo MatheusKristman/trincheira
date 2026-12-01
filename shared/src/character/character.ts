@@ -10,7 +10,7 @@ import { CHARACTER_HEIGHT, DEFAULT_MAX_HEALTH } from './constants.ts';
 /** Direção para a qual o personagem está virado: -1 = esquerda, 1 = direita. */
 export type Facing = -1 | 1;
 
-export type DeathCause = 'fall' | 'water' | 'out-of-map';
+export type DeathCause = 'fall' | 'water' | 'out-of-map' | 'explosion';
 
 /** Parâmetros por personagem: a spec 006 aplica os atributos dos clãs aqui. (R1.3) */
 export interface CharacterParams {
@@ -103,6 +103,7 @@ const DEATH_CAUSE_CODES: Readonly<Record<DeathCause, number>> = {
   fall: 1,
   water: 2,
   'out-of-map': 3,
+  explosion: 4,
 };
 
 /**

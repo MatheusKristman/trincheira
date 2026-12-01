@@ -40,7 +40,7 @@
     - `npm run lint` passa.
   - Requisitos: R1.3, R9.1, RNF (números centralizados)
 
-- [ ] **T3. Lutador: mira, carga e disparo**
+- [x] **T3. Lutador: mira, carga e disparo**
   - O que fazer:
     - `DeathCause` ganha `'explosion'` (e o código no `characterHash`, sem mudar os hashes
       existentes).
