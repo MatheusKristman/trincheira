@@ -54,4 +54,7 @@ mas copiar o terreno a cada passo é inviável.
   passo a partir de uma cópia anterior. A spec 005 decide a estratégia.
 - Comparar cliente e servidor exige os dois hashes: `simulationHash` a cada passo, ou quando for
   conveniente, e `terrainHash` depois das explosões.
-- As specs 004 e 006 estendem o `SimulationState` e a ordem do passo, em vez de criar laços próprios.
+- As specs seguintes acrescentam regras ao passo sem criar laços próprios. A spec 006 estende o
+  `SimulationState` e a ordem do passo. A partida (spec 004) **envolve** o passo do mundo: o
+  `stepMatch` chama o `stepSimulation` exatamente uma vez por passo e acrescenta turnos, relógios e
+  morte súbita antes e depois dessa chamada (ver ADR-006). *Atualizado em 2026-12-01, na spec 004.*
