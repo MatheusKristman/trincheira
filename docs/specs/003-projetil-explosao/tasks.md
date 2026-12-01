@@ -116,7 +116,7 @@
     - `npm run lint` passa.
   - Requisitos: R6.1, R7.2, R7.3, R7.4, R7.5, R8.1, R8.2, R8.5
 
-- [ ] **T7. Passo do mundo**
+- [x] **T7. Passo do mundo**
   - O que fazer:
     - `shared/src/simulation/simulation.ts`: `SimulationState`, `PlayerIntent`, `IDLE_INTENT`,
       `SimulationEvent`, `createSimulation`, `stepSimulation` (ordem do ADR-005) e

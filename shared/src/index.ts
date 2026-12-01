@@ -52,3 +52,10 @@ export { spawnProjectile, stepProjectile } from './combat/projectile.ts';
 export type { ProjectileOutcome, ProjectileState } from './combat/projectile.ts';
 export { explode, explosionEffect } from './combat/explosion.ts';
 export type { ExplosionEffect } from './combat/explosion.ts';
+export {
+  IDLE_INTENT,
+  createSimulation,
+  simulationHash,
+  stepSimulation,
+} from './simulation/simulation.ts';
+export type { PlayerIntent, SimulationEvent, SimulationState } from './simulation/simulation.ts';
