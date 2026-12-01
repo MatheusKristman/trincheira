@@ -60,7 +60,7 @@
     - `npm run lint` passa.
   - Requisitos: R1.1, R1.2, R1.4, R2.1, R2.2, R2.3, R2.5, R3.2, R3.3
 
-- [ ] **T4. Projétil: disparo e voo**
+- [x] **T4. Projétil: disparo e voo**
   - O que fazer:
     - `shared/src/combat/projectile.ts`: `ProjectileState`, `ProjectileOutcome`, `spawnProjectile` e
       `stepProjectile` com gravidade, vento, subpassos de ≤ 1 px e as saídas `lost` (lateral e

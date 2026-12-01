@@ -48,3 +48,5 @@ export type { WeaponId, WeaponParams } from './combat/weapons.ts';
 export { aimDirection } from './combat/aim.ts';
 export { createFighter, stepFighterWeapon } from './combat/fighter.ts';
 export type { Fighter, WeaponIntent } from './combat/fighter.ts';
+export { spawnProjectile, stepProjectile } from './combat/projectile.ts';
+export type { ProjectileOutcome, ProjectileState } from './combat/projectile.ts';
