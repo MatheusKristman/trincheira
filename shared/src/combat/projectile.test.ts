@@ -48,11 +48,12 @@ function fly(
   start: ProjectileState,
   world: World,
   max = 2000,
+  characters: readonly CharacterState[] = [],
 ): { path: ProjectileState[]; outcome: ProjectileOutcome } {
   const path: ProjectileState[] = [];
   let p = start;
   for (let i = 0; i < max; i++) {
-    const outcome = stepProjectile(p, [], world);
+    const outcome = stepProjectile(p, characters, world);
     if (outcome.kind !== 'flying') return { path, outcome };
     p = outcome.projectile;
     path.push(p);
@@ -166,5 +167,134 @@ describe('ProjectileState: serialização (R3.3)', () => {
   it('volta do JSON sem perda', () => {
     const p = fly(projectile({ vx: 6.3, vy: -7.7, wind: 33 }), sky, 17).path.at(-1);
     expect(JSON.parse(JSON.stringify(p))).toEqual(p);
+  });
+});
+
+/** Mapa 2000x1000 com chão a partir da linha 600 e uma parede de 1 px na coluna 900. */
+const ground: World = (() => {
+  const terrain = createTerrain(2000, 1000);
+  for (let y = 0; y < 1000; y++) {
+    for (let x = 0; x < 2000; x++) {
+      if (y >= 600 || x === 900) terrain.cells[y * 2000 + x] = 1;
+    }
+  }
+  return { terrain, waterLevel: 0 };
+})();
+
+describe('stepProjectile: impacto no terreno (R5.1, R4.4)', () => {
+  it('explode no primeiro pixel sólido do caminho, no ponto do contato', () => {
+    const { outcome } = fly(projectile({ x: 850, y: 300, vx: 7, vy: -2 }), ground);
+    expect(outcome.kind).toBe('impact');
+    if (outcome.kind === 'impact') {
+      expect(Math.floor(outcome.x)).toBe(900);
+      expect(outcome.y).toBeLessThan(600);
+    }
+  });
+
+  it('em velocidade muito alta, não atravessa uma parede de 1 px', () => {
+    for (const vx of [18, 40, 97.3]) {
+      const outcome = stepProjectile(projectile({ x: 885, y: 300, vx }), [], ground);
+      expect(outcome.kind).toBe('impact');
+      if (outcome.kind === 'impact') expect(Math.floor(outcome.x)).toBe(900);
+    }
+  });
+
+  it('cai no chão', () => {
+    const { outcome } = fly(projectile({ x: 300, y: 100, vx: 3 }), ground);
+    expect(outcome.kind).toBe('impact');
+    if (outcome.kind === 'impact') expect(Math.floor(outcome.y)).toBe(600);
+  });
+});
+
+describe('stepProjectile: impacto nos personagens (R5.2, R4.4)', () => {
+  // Alvo parado no ar (sem terreno no caminho): caixa nas colunas 694..705, linhas 280..299.
+  const target: CharacterState = { ...shooter, x: 700, y: 300 };
+
+  it('explode ao tocar o corpo de qualquer personagem vivo', () => {
+    const outcome = stepProjectile(projectile({ x: 680, y: 290, vx: 18 }), [target], sky);
+    expect(outcome.kind).toBe('impact');
+    if (outcome.kind === 'impact') {
+      expect(Math.floor(outcome.x)).toBe(694);
+      expect(Math.floor(outcome.y)).toBe(290);
+    }
+  });
+
+  it('em velocidade muito alta, não atravessa um personagem', () => {
+    const outcome = stepProjectile(projectile({ x: 640, y: 290, vx: 97.3 }), [target], sky);
+    expect(outcome.kind).toBe('impact');
+  });
+
+  it('acerta qualquer personagem da lista, não importa o time', () => {
+    const other: CharacterState = { ...target, x: 1000 };
+    const outcome = stepProjectile(
+      projectile({ x: 980, y: 290, vx: 18, owner: 0 }),
+      [target, other],
+      sky,
+    );
+    expect(outcome.kind).toBe('impact');
+  });
+
+  it('ignora personagens mortos', () => {
+    const corpse: CharacterState = { ...target, alive: false, health: 0, deathCause: 'fall' };
+    const outcome = stepProjectile(projectile({ x: 680, y: 290, vx: 18 }), [corpse], sky);
+    expect(outcome.kind).toBe('flying');
+  });
+
+  it('passa rente ao corpo sem tocar', () => {
+    // Linha 279: logo acima da cabeça.
+    const outcome = stepProjectile(
+      projectile({ x: 680, y: 279.5, vx: 18, vy: -0.2 }),
+      [target],
+      sky,
+    );
+    expect(outcome.kind).toBe('flying');
+  });
+});
+
+describe('stepProjectile: o atirador (R5.3)', () => {
+  // Atirador em pé no chão da linha 600.
+  const standing: CharacterState = { ...shooter, x: 500, y: 600 };
+
+  it('é ignorado enquanto o ponto está no corpo dele, e leftOwner liga ao sair', () => {
+    const p = spawnProjectile(createFighter(standing, 0), 0, 0.2, 'bazooka', 0);
+    const first = stepProjectile(p, [standing], ground);
+    expect(first.kind).toBe('flying');
+    if (first.kind === 'flying') {
+      // 3,6 px por passo: ainda dentro do corpo (colunas 494..505).
+      expect(first.projectile.leftOwner).toBe(false);
+      const second = stepProjectile(first.projectile, [standing], ground);
+      expect(second.kind).toBe('flying');
+      if (second.kind === 'flying') expect(second.projectile.leftOwner).toBe(true);
+    }
+  });
+
+  it('passa a contar depois de sair: um tiro reto para cima volta e acerta o atirador', () => {
+    const up = spawnProjectile(
+      createFighter(standing, 90 * AIM_UNITS_PER_DEGREE),
+      0,
+      0.3,
+      'bazooka',
+      0,
+    );
+    const { outcome } = fly(up, ground, 2000, [standing]);
+    expect(outcome.kind).toBe('impact');
+    if (outcome.kind === 'impact') {
+      expect(Math.floor(outcome.y)).toBe(580); // a primeira linha do corpo
+      expect(Math.floor(outcome.x)).toBe(500);
+    }
+  });
+
+  it('mirando reto para baixo, explode aos pés do atirador', () => {
+    const down = spawnProjectile(
+      createFighter(standing, -90 * AIM_UNITS_PER_DEGREE),
+      0,
+      0.5,
+      'bazooka',
+      0,
+    );
+    const { path, outcome } = fly(down, ground, 10, [standing]);
+    expect(path.length).toBeLessThanOrEqual(1);
+    expect(outcome.kind).toBe('impact');
+    if (outcome.kind === 'impact') expect(Math.floor(outcome.y)).toBe(600);
   });
 });

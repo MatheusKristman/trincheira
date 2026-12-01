@@ -80,7 +80,7 @@
     - `npm run lint` passa.
   - Requisitos: R3.1, R3.3, R4.1, R4.2, R4.5, R4.6
 
-- [ ] **T5. Projétil: impacto no terreno e nos personagens**
+- [x] **T5. Projétil: impacto no terreno e nos personagens**
   - O que fazer:
     - Em `stepProjectile`: checagem de terreno (`isSolid`) e das caixas dos personagens vivos a cada
       subpasso, com `leftOwner` para o atirador.
