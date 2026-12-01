@@ -1,7 +1,7 @@
 # Tarefas: Projétil e explosão
 
 **Spec:** 003-projetil-explosao
-**Status:** Aprovado
+**Status:** Concluído
 **Design:** ./design.md
 
 > Cada tarefa deve caber em uma sessão curta, deixar o projeto compilando e ter verificação clara.
@@ -227,7 +227,7 @@
     e a cena mantém 60 FPS durante o voo e a explosão. O Chromium headless renderiza por software
     e não serve para medir FPS.
 
-- [ ] **T12. Fechamento da spec**
+- [x] **T12. Fechamento da spec**
   - O que fazer:
     - Conferir a tabela de cobertura abaixo contra os testes e as verificações manuais.
     - Anotar no `design.md` os valores de balanceamento que mudarem na cena de teste e as escolhas
@@ -237,6 +237,10 @@
     - `npm test`, `npm run lint` e `npm run bench` passam.
     - Todo critério de aceite tem uma tarefa marcada `[x]`.
   - Requisitos: todos (revisão)
+  - Feito em 2026-12-01: `npm test` (320 testes), `npm run lint` e `npm run bench` passam (passo com
+    projétil ≈ 0,005 ms; com explosão ≈ 0,024 ms). Todo critério de aceite tem tarefa `[x]`,
+    conferido contra a tabela abaixo. Nenhum valor de balanceamento mudou na cena de teste; as
+    escolhas feitas na implementação estão em "Notas da implementação", no `design.md`.
 
 ## Cobertura dos critérios de aceite
 

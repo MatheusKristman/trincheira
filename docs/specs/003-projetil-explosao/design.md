@@ -523,6 +523,43 @@ podem ser recriados no cliente rodando o mesmo passo.
   Firefox (R10.1).
 - **Desempenho:** 60 FPS durante o voo e a explosão, na máquina do usuário.
 
+## Notas da implementação
+
+Detalhes decididos durante a implementação, que não mudam as interfaces acima:
+
+- **Balanceamento:** nenhum valor de `combat/constants.ts` nem da `BAZOOKA` mudou na cena de teste.
+- **Trigonometria:** os ângulos notáveis (0°, 30°, 45°, 60° e os múltiplos de 90°) saem de uma
+  tabela de valores exatos, e não da simetria. Só com o polinômio, `sin 30°` dava
+  0,49999999999999994 e `sin 45°` diferia de `cos 45°` por 1 ulp, o que deixaria a mira a 45°
+  assimétrica. As saídas de `sinDeg`, `cosDeg` e `aimDirection` nunca são `−0`. O hash da tabela
+  de saída é `81be7b98`.
+- **Lutador:**
+  - pousar com o botão de tiro segurado desde o ar não começa a carga; é preciso soltar e apertar
+    de novo;
+  - se `canFire` cai no meio da carga, o disparo é descartado, e o botão trava até ser solto.
+- **Projétil:** o índice do dono pode não existir (projéteis criados à mão nos testes e no
+  benchmark); nesse caso `leftOwner` liga no primeiro subpasso.
+- **Explosão:** o efeito traz um campo `hit`, que separa "dentro do raio com dano arredondado
+  para 0", em que o empurrão ainda vale, de "fora do raio". O ponto mais próximo usa a caixa
+  contínua `[x − 6, x + 6) × [y − 20, y)` dos pixels que colidem.
+- **Hash da simulação:** cada lutador entra pelo valor numérico do `characterHash`, seguido de
+  mira, carga e trava.
+- **Referência do tiro:** atirador em x = 1000 e alvos em 1180 e 1260, vento −35, 1000 passos e
+  três tiros: um terço da carga a 30° acerta o alvo de 1260; reto para baixo com carga cheia dá dano
+  próprio e queda na cratera; 70° à esquerda com carga cheia sai do mapa. Hashes: estado
+  `456498b7`, terreno `9e386413`.
+- **Desempenho:** as funções e constantes chamadas a cada passo foram copiadas para variáveis
+  locais em `simulation.ts`, `projectile.ts` e `fighter.ts`, como no movimento da spec 002. No
+  benchmark, o passo com 8 lutadores e projétil em voo leva ≈ 0,005 ms, e o passo com explosão,
+  ≈ 0,024 ms. O Vitest ainda avisa sobre getters de exportação, um custo extra que só aumenta o
+  tempo medido.
+- **Cliente:**
+  - a cena guarda o índice do lutador controlado e limita a cena a 8 lutadores, com aviso no HUD;
+  - mira, barra, projétil e clarão ficam numa camada própria, acima dos lutadores;
+  - o clique chama `explode` e atualiza os personagens do `SimulationState` direto, o que só é
+    aceitável na cena de teste; numa partida, explosões vêm só do `stepSimulation`;
+  - trocar de mapa mantém o vento.
+
 ## Rastreabilidade
 
 | Requisito | Onde é atendido |
