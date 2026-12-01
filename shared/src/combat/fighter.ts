@@ -1,5 +1,17 @@
 import type { CharacterState } from '../character/character.ts';
-import { AIM_MAX, AIM_MIN, AIM_SPEED, CHARGE_STEPS, DEFAULT_AIM } from './constants.ts';
+import {
+  AIM_MAX as IMPORTED_AIM_MAX,
+  AIM_MIN as IMPORTED_AIM_MIN,
+  AIM_SPEED as IMPORTED_AIM_SPEED,
+  CHARGE_STEPS as IMPORTED_CHARGE_STEPS,
+  DEFAULT_AIM,
+} from './constants.ts';
+
+// Cópias locais: no Vitest, ler uma exportação de outro módulo a cada passo passa por um getter.
+const AIM_MAX = IMPORTED_AIM_MAX;
+const AIM_MIN = IMPORTED_AIM_MIN;
+const AIM_SPEED = IMPORTED_AIM_SPEED;
+const CHARGE_STEPS = IMPORTED_CHARGE_STEPS;
 
 /**
  * Lutador: o personagem da spec 002 mais o estado da arma (mira, carga e trava do botão).

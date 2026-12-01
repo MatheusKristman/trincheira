@@ -59,3 +59,9 @@ export {
   stepSimulation,
 } from './simulation/simulation.ts';
 export type { PlayerIntent, SimulationEvent, SimulationState } from './simulation/simulation.ts';
+export {
+  SHOT_REFERENCE_SCRIPT,
+  SHOT_REFERENCE_WIND,
+  runShotReference,
+} from './simulation/reference.ts';
+export type { ShotReferenceStep } from './simulation/reference.ts';

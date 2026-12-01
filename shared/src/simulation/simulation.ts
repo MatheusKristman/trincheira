@@ -1,9 +1,21 @@
 import { characterHash } from '../character/character.ts';
-import { NO_INTENT, stepCharacter, type CharacterIntent } from '../character/step.ts';
+import {
+  NO_INTENT,
+  stepCharacter as importedStepCharacter,
+  type CharacterIntent,
+} from '../character/step.ts';
 import { WIND_MAX } from '../combat/constants.ts';
 import { explode } from '../combat/explosion.ts';
-import { stepFighterWeapon, type Fighter, type WeaponIntent } from '../combat/fighter.ts';
-import { spawnProjectile, stepProjectile, type ProjectileState } from '../combat/projectile.ts';
+import {
+  stepFighterWeapon as importedStepFighterWeapon,
+  type Fighter,
+  type WeaponIntent,
+} from '../combat/fighter.ts';
+import {
+  spawnProjectile,
+  stepProjectile as importedStepProjectile,
+  type ProjectileState,
+} from '../combat/projectile.ts';
 import { WEAPONS, type WeaponId } from '../combat/weapons.ts';
 import type { Rect } from '../terrain/terrain.ts';
 import type { World } from '../world.ts';
@@ -40,6 +52,12 @@ export type SimulationEvent =
       readonly rect: Rect | null;
     }
   | { readonly type: 'projectile-lost'; readonly reason: 'water' | 'out-of-map' };
+
+// Cópias locais das funções chamadas a cada passo: no Vitest, ler uma exportação de outro módulo
+// passa por um getter, que custa caro em laços quentes.
+const stepCharacter = importedStepCharacter;
+const stepFighterWeapon = importedStepFighterWeapon;
+const stepProjectile = importedStepProjectile;
 
 /** Arma de todos os disparos nesta spec; a escolha de arma vem na spec 006. */
 const SHOT_WEAPON: WeaponId = 'bazooka';

@@ -140,7 +140,7 @@
     - `npm run lint` passa.
   - Requisitos: R1.5, R2.4, R3.2, R4.3, R6.2, R7.1, R8.3, R8.4, R10.2
 
-- [ ] **T8. Cenário de referência do tiro e benchmark**
+- [x] **T8. Cenário de referência do tiro e benchmark**
   - O que fazer:
     - `shared/src/simulation/reference.ts`: `runShotReference` com o roteiro do design (acerto
       perto de um alvo, tiro aos próprios pés com carga cheia, projétil perdido).

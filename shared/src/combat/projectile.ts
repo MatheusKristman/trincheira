@@ -1,11 +1,14 @@
 import { CHARACTER_HEIGHT, CHARACTER_WIDTH } from '../character/constants.ts';
 import type { CharacterState } from '../character/character.ts';
-import { isSolid } from '../terrain/terrain.ts';
+import { isSolid as importedIsSolid } from '../terrain/terrain.ts';
 import { waterY, type World } from '../world.ts';
 import { aimDirection } from './aim.ts';
 import { PROJECTILE_GRAVITY, WIND_MAX, WIND_MAX_ACCEL } from './constants.ts';
 import type { Fighter } from './fighter.ts';
 import { WEAPONS, type WeaponId } from './weapons.ts';
+
+// Cópia local: no Vitest, ler uma exportação de outro módulo em laços quentes passa por um getter.
+const isSolid = importedIsSolid;
 
 /**
  * Projétil em voo: um ponto com posição e velocidade. Dado simples, serializável em JSON. (R3.3)
