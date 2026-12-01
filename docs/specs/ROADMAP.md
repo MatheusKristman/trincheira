@@ -8,7 +8,7 @@ Ordem planejada. Cada item vira uma pasta em `docs/specs/` quando começar.
 | 001 | terreno-destrutivel | Máscara de pixels, geração do mapa, mapa por imagem, explosão abre buraco, renderização, cena de teste | Concluída |
 | 002 | personagem-movimento | Andar, pular, cair, colisão com terreno, dano de queda, água com nível fixo, morte na água/fora do mapa | Concluída |
 | 003 | projetil-explosao | Mira, força, gravidade, vento, explosão, dano e empurrão | Concluída |
-| 004 | turnos-locais | Partida 1x1 no mesmo computador: turnos, timer, vitória/derrota | Design aprovado; tarefas a fazer |
+| 004 | turnos-locais | Partida 1x1 no mesmo computador: turnos, timer, vitória/derrota | Tarefas aprovadas; implementação a fazer |
 | 005 | multiplayer-1x1 | Salas Colyseus, servidor autoritativo, convite por link | A fazer |
 | 006 | clas-e-armas | Os 4 clãs, passivas, armas exclusivas e arsenal comum | A fazer |
 | 007 | counters-e-balanceamento | Tags, interações entre clãs, indicadores na UI, telemetria de confrontos | A fazer |
