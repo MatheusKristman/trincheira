@@ -30,3 +30,19 @@ export {
   runCharacterReference,
 } from './character/reference.ts';
 export type { ReferenceStep } from './character/reference.ts';
+export { cosDeg, sinDeg } from './math/trig.ts';
+export {
+  AIM_MAX,
+  AIM_MIN,
+  AIM_SPEED,
+  AIM_UNITS_PER_DEGREE,
+  CHARGE_STEPS,
+  DEFAULT_AIM,
+  KNOCKBACK_MIN_UP,
+  PROJECTILE_GRAVITY,
+  WIND_MAX,
+  WIND_MAX_ACCEL,
+} from './combat/constants.ts';
+export { BAZOOKA, WEAPONS } from './combat/weapons.ts';
+export type { WeaponId, WeaponParams } from './combat/weapons.ts';
+export { aimDirection } from './combat/aim.ts';

@@ -24,7 +24,7 @@
     - `npm run lint` passa; `Math.sin` continua reprovado em qualquer outro arquivo do `shared/`.
   - Requisitos: R10.1 (base do ADR-003 para a mira)
 
-- [ ] **T2. Constantes de combate, arma e direção da mira**
+- [x] **T2. Constantes de combate, arma e direção da mira**
   - O que fazer:
     - `shared/src/combat/constants.ts` com a tabela do design.
     - `shared/src/combat/weapons.ts`: `WeaponId`, `WeaponParams`, `BAZOOKA`, `WEAPONS`.
