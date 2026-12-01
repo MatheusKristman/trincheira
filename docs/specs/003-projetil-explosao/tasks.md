@@ -7,7 +7,7 @@
 > Cada tarefa deve caber em uma sessão curta, deixar o projeto compilando e ter verificação clara.
 > Ao fim de cada tarefa, `npm test` e `npm run lint` devem passar.
 
-- [ ] **T1. Trigonometria determinística**
+- [x] **T1. Trigonometria determinística**
   - O que fazer:
     - `shared/src/math/trig.ts`: `sinDeg` e `cosDeg`, com redução por octantes e série de Taylor por
       Horner (só `+ - * /`).

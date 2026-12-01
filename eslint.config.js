@@ -112,6 +112,13 @@ const sharedDeterminismExceptions = [
     rules: ['no-restricted-globals'],
     reason: 'Arquivos de medição de desempenho (vitest bench) podem usar performance e timers.',
   },
+  {
+    files: ['shared/src/math/trig.test.ts'],
+    rules: ['no-restricted-properties'],
+    reason:
+      'O teste da trigonometria determinística compara com Math.sin/Math.cos só para medir a ' +
+      'precisão (spec 003, T1). Nada da simulação usa essas funções.',
+  },
 ];
 
 export default defineConfig([

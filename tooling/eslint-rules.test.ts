@@ -170,3 +170,23 @@ describe('exceção declarada para arquivos .bench.ts', () => {
     expect(messages.filter((m) => m.ruleId === 'no-restricted-properties')).toHaveLength(2);
   });
 });
+
+describe('exceção declarada para o teste da trigonometria (spec 003)', () => {
+  const code = 'export const v = Math.sin(1) + Math.cos(1);';
+
+  it('permite Math.sin/Math.cos em shared/src/math/trig.test.ts', async () => {
+    expect(await lint('shared/src/math/trig.test.ts', code)).toEqual([]);
+  });
+
+  it('continua reprovando Math.sin/Math.cos no próprio trig.ts e em outros testes', async () => {
+    for (const file of ['shared/src/math/trig.ts', 'shared/src/math/other.test.ts']) {
+      const messages = await lint(file, code);
+      expect(messages.filter((m) => m.ruleId === 'no-restricted-properties')).toHaveLength(2);
+    }
+  });
+
+  it('continua reprovando ** no teste da trigonometria', async () => {
+    const messages = await lint('shared/src/math/trig.test.ts', 'export const v = 2 ** 3;');
+    expect(messages.map((m) => m.ruleId)).toContain('no-restricted-syntax');
+  });
+});
