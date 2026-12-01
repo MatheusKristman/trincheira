@@ -184,7 +184,7 @@
       um tiro curto ao lado de um alvo tira vida do alvo e do atirador (100 → 69);
     - ← → continuam andando.
 
-- [ ] **T10. Cliente: mira, carga, projétil, explosão e clique**
+- [x] **T10. Cliente: mira, carga, projétil, explosão e clique**
   - O que fazer:
     - `client/src/combat/`: `AimView`, `PowerBarView`, `ProjectileView` e `ExplosionView`.
     - Na cena: desenhar a mira e a barra do lutador controlado, o projétil em voo e o clarão nos
@@ -200,6 +200,14 @@
       - o clique causa cratera, dano e empurrão; arremessar um alvo na água ou para fora do mapa o
         mata.
   - Requisitos: R11.5, R11.7, RNF (cliente não decide)
+  - Verificado em 2026-12-01, no Chromium headless, com teclas e cliques por CDP (seed 20261127):
+    - a mira aparece a 40 px do lutador e gira com ↑; a barra enche durante a carga e some no
+      disparo; o projétil aparece em voo;
+    - o clique ao lado de um alvo mostra o clarão, abre a cratera, tira vida (100 → 75) e o
+      arremessa (`no ar`); com o alvo colado na borda direita, ele sai do mapa e morre
+      (`morto (fora do mapa)`).
+    - **Pendente na máquina do usuário:** o desvio do projétil pelo vento a olho, o espelhamento da
+      mira ao virar e o arremesso na água (cobertos pelos testes do shared).
 
 - [ ] **T11. Referência do tiro na tecla V e desempenho**
   - O que fazer:

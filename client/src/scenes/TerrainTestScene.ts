@@ -1,16 +1,17 @@
 import * as Phaser from 'phaser';
 import {
   AIM_UNITS_PER_DEGREE,
+  BAZOOKA,
   DEFAULT_WATER_LEVEL,
   GAME_HEIGHT,
   GAME_WIDTH,
   MAP_HEIGHT,
   MAP_WIDTH,
   WIND_MAX,
-  carveCircle,
   characterHash,
   createFighter,
   createSimulation,
+  explode,
   generateTerrain,
   placeCharacter,
   runCharacterReference,
@@ -22,12 +23,17 @@ import {
   type CharacterState,
   type DeathCause,
   type PlayerIntent,
+  type Rect,
   type SimulationState,
   type Terrain,
   type World,
 } from '@trincheira/shared';
 import { CharacterView } from '../character/CharacterView.ts';
 import { createKeyboardIntent } from '../character/keyboardIntent.ts';
+import { AimView } from '../combat/AimView.ts';
+import { ExplosionView } from '../combat/ExplosionView.ts';
+import { PowerBarView } from '../combat/PowerBarView.ts';
+import { ProjectileView } from '../combat/ProjectileView.ts';
 import { FixedStepLoop } from '../sim/FixedStepLoop.ts';
 import { TerrainView } from '../terrain/TerrainView.ts';
 import { WaterView } from '../terrain/WaterView.ts';
@@ -42,9 +48,6 @@ const MIN_ZOOM = Math.min(GAME_WIDTH / MAP_WIDTH, GAME_HEIGHT / MAP_HEIGHT);
 const MAX_ZOOM = 2;
 /** Fator de zoom por passo da roda do mouse. */
 const ZOOM_STEP = 1.1;
-/** Raio da explosão do clique. (R7.2) */
-const CLICK_EXPLOSION_RADIUS = 40;
-
 /** Intervalo de atualização do FPS no HUD, em ms (duas vezes por segundo). (R7.7) */
 const FPS_INTERVAL_MS = 500;
 
@@ -109,6 +112,7 @@ export class TerrainTestScene extends Phaser.Scene {
   private view!: TerrainView;
   /** Objetos do mundo desenhados por cima do terreno (água, lutadores). */
   private overlay!: Phaser.GameObjects.Container;
+  private effects!: Phaser.GameObjects.Container;
   private water!: WaterView;
   /**
    * Simulação da cena: o estado vem só do shared (stepSimulation); o cliente desenha e envia as
@@ -119,6 +123,10 @@ export class TerrainTestScene extends Phaser.Scene {
   private controlled: number | null = null;
   /** Um desenho por lutador, na mesma ordem. */
   private fighterViews: CharacterView[] = [];
+  private aimView!: AimView;
+  private powerBar!: PowerBarView;
+  private projectileView!: ProjectileView;
+  private explosionView!: ExplosionView;
   private simHashText = '';
   private fighterError = '';
   /** Hash do cenário de referência do personagem, mostrado depois da tecla V. (R9.1) */
@@ -148,6 +156,13 @@ export class TerrainTestScene extends Phaser.Scene {
     this.world = { terrain: this.terrain, waterLevel: DEFAULT_WATER_LEVEL };
     this.overlay = this.add.container(0, 0).setDepth(1);
     this.water = new WaterView(this, this.overlay, this.world);
+    // Camada própria, acima dos lutadores: mira, barra, projétil e clarão. (R11.5)
+    const effects = this.add.container(0, 0).setDepth(2);
+    this.aimView = new AimView(this, effects);
+    this.powerBar = new PowerBarView(this, effects);
+    this.projectileView = new ProjectileView(this, effects);
+    this.explosionView = new ExplosionView(this, effects);
+    this.effects = effects;
 
     const world = this.cameras.main;
     world.setBounds(0, 0, MAP_WIDTH, MAP_HEIGHT);
@@ -165,7 +180,7 @@ export class TerrainTestScene extends Phaser.Scene {
       .setDepth(10);
     const ui = this.cameras.add(0, 0, GAME_WIDTH, GAME_HEIGHT);
     world.ignore(this.hud);
-    ui.ignore([this.view.root, this.overlay]);
+    ui.ignore([this.view.root, this.overlay, this.effects]);
 
     this.keyboard = createKeyboardIntent(this);
     this.loop = new FixedStepLoop(() => this.stepSimulationOnce());
@@ -202,7 +217,7 @@ export class TerrainTestScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     if (this.sim.fighters.length === 0) return;
     this.loop.advance(delta);
-    this.sim.fighters.forEach((fighter, i) => this.fighterViews[i]?.update(fighter.character));
+    this.drawSimulation();
     // O texto do HUD só é refeito quando o estado muda (refazer o texto a cada quadro custa caro).
     const hash = simulationHash(this.sim);
     if (hash !== this.simHashText) {
@@ -211,16 +226,32 @@ export class TerrainTestScene extends Phaser.Scene {
     }
   }
 
+  /** Desenha o estado atual: lutadores, mira e barra do controlado, projétil. */
+  private drawSimulation(): void {
+    this.sim.fighters.forEach((fighter, i) => this.fighterViews[i]?.update(fighter.character));
+    const controlled =
+      this.controlled === null ? null : (this.sim.fighters[this.controlled] ?? null);
+    this.aimView.update(controlled);
+    this.powerBar.update(controlled);
+    this.projectileView.update(this.sim.projectile);
+  }
+
+  /** Explosão vinda da simulação ou do clique: redesenha o terreno e mostra o clarão. */
+  private showExplosion(x: number, y: number, radius: number, rect: Rect | null): void {
+    this.explosionView.play(x, y, radius);
+    if (!rect) return;
+    this.view.redrawRect(rect);
+    this.hash = terrainHash(this.terrain); // só quando o terreno muda: custa alguns ms
+  }
+
   private stepSimulationOnce(): void {
     const intents: (PlayerIntent | undefined)[] = [];
     if (this.controlled !== null) intents[this.controlled] = this.keyboard.next();
     const { state, events } = stepSimulation(this.sim, intents, this.world);
     this.sim = state;
     for (const event of events) {
-      if (event.type === 'explosion' && event.rect) {
-        this.view.redrawRect(event.rect);
-        this.hash = terrainHash(this.terrain); // só quando o terreno muda: custa alguns ms
-      }
+      if (event.type === 'explosion')
+        this.showExplosion(event.x, event.y, event.radius, event.rect);
     }
   }
 
@@ -261,7 +292,7 @@ export class TerrainTestScene extends Phaser.Scene {
       this.loop.reset();
       this.keyboard.next();
     }
-    this.sim.fighters.forEach((f, i) => this.fighterViews[i]?.update(f.character));
+    this.drawSimulation();
     this.simHashText = simulationHash(this.sim);
     this.updateHud();
   }
@@ -272,6 +303,7 @@ export class TerrainTestScene extends Phaser.Scene {
     this.controlled = null;
     for (const view of this.fighterViews) view.destroy();
     this.fighterViews = [];
+    this.drawSimulation();
     this.simHashText = '';
     this.fighterError = '';
   }
@@ -341,13 +373,23 @@ export class TerrainTestScene extends Phaser.Scene {
     );
   }
 
-  /** Explosão de raio 40 no ponto do mapa sob o cursor, com a câmera atual. (R7.2, R6.2) */
+  /**
+   * Clique: explosão completa da bazuca no ponto sob o cursor — cratera, dano e empurrão nos
+   * lutadores (R11.7). Só na cena de teste: numa partida, explosões vêm só da simulação.
+   */
   private explodeAt(pointer: Phaser.Input.Pointer): void {
     const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    const rect = carveCircle(this.terrain, point.x, point.y, CLICK_EXPLOSION_RADIUS);
-    if (!rect) return; // nada mudou (céu ou área já vazia): hash e desenho continuam iguais
-    this.view.redrawRect(rect);
-    this.hash = terrainHash(this.terrain); // só quando o terreno muda: custa alguns ms
+    const characters = this.sim.fighters.map((f) => f.character);
+    const result = explode(characters, this.world, point.x, point.y, BAZOOKA);
+    this.sim = {
+      ...this.sim,
+      fighters: this.sim.fighters.map((f, i) => ({
+        ...f,
+        character: result.characters[i] ?? f.character,
+      })),
+    };
+    this.showExplosion(point.x, point.y, BAZOOKA.explosionRadius, result.rect);
+    this.drawSimulation();
     this.updateHud();
   }
 
